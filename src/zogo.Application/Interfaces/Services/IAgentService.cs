@@ -1,4 +1,5 @@
-﻿using zogo.Application.DTOs.Agent;
+using zogo.Application.Common;
+using zogo.Application.DTOs.Agent;
 using zogo.Application.DTOs.Buyer;
 
 namespace zogo.Application.Interfaces.Services;
@@ -10,4 +11,5 @@ public interface IAgentService
     Task<IReadOnlyList<AgentPendingVisitResponse>> GetPendingVisitsAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<BuyerPropertyInteractionResponse> MarkVisitedAsync(Guid userId, Guid propertyId, Guid? buyerId = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AgentPendingDocumentResponse>> GetPendingDocumentsAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<PagedResult<AgentTerritoryPropertyResponse>> GetTerritoryPropertiesAsync(Guid userId, AgentTerritoryPropertiesQuery query, CancellationToken cancellationToken = default);
 }

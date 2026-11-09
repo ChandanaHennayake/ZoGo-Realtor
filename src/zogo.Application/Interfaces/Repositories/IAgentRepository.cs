@@ -1,4 +1,4 @@
-﻿using zogo.Application.DTOs.Agent;
+using zogo.Application.DTOs.Agent;
 using zogo.Domain.Entities.Agent;
 using zogo.Domain.Entities.Buyer;
 using zogo.Domain.Entities.Master;
@@ -23,6 +23,7 @@ public interface IAgentRepository
     Task<IReadOnlyList<AgentInterestedPropertyResponse>> GetInterestedPropertiesAsync(IReadOnlyList<short> districtIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AgentPendingVisitResponse>> GetPendingVisitsAsync(IReadOnlyList<short> districtIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AgentPendingDocumentResponse>> GetPendingDocumentsAsync(IReadOnlyList<short> districtIds, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<AgentTerritoryPropertyResponse> Items, int TotalCount)> GetTerritoryPropertiesAsync(IReadOnlyList<short> districtIds, AgentTerritoryPropertiesQuery query, CancellationToken cancellationToken = default);
 
     Task<Property?> GetPropertyByIdAsync(Guid propertyId, CancellationToken cancellationToken = default);
     Task<BuyerPropertyInteraction?> GetInteractionAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default);
