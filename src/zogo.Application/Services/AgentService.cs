@@ -1,4 +1,5 @@
-﻿using zogo.Application.DTOs.Agent;
+using zogo.Application.Common;
+using zogo.Application.DTOs.Agent;
 using zogo.Application.DTOs.Buyer;
 using zogo.Application.Exceptions;
 using zogo.Application.Interfaces.Repositories;
@@ -103,6 +104,28 @@ public sealed class AgentService : IAgentService
         var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
 
         return await _agentRepository.GetPendingDocumentsAsync(districtIds, cancellationToken);
+    }
+
+    public async Task<PagedResult<AgentTerritoryPropertyResponse>> GetTerritoryPropertiesAsync(
+        Guid userId,
+        AgentTerritoryPropertiesQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var agent = await GetActiveAgentOrThrowAsync(userId, cancellationToken);
+        var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
+
+        var (items, totalCount) = await _agentRepository.GetTerritoryPropertiesAsync(
+            districtIds,
+            query,
+            cancellationToken);
+
+        return new PagedResult<AgentTerritoryPropertyResponse>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            PageNumber = query.PageNumber,
+            PageSize = query.PageSize
+        };
     }
 
     private async Task<AgentProfile> GetActiveAgentOrThrowAsync(

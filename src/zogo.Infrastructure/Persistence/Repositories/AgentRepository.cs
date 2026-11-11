@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using zogo.Application.DTOs.Agent;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Domain.Entities.Agent;
@@ -314,5 +314,149 @@ public sealed class AgentRepository : IAgentRepository
 
         return await _context.BuyerPropertyInteractions
             .FirstOrDefaultAsync(bi => bi.PropertyId == propertyId, cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<AgentTerritoryPropertyResponse> Items, int TotalCount)> GetTerritoryPropertiesAsync(
+        IReadOnlyList<short> districtIds,
+        AgentTerritoryPropertiesQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        if (districtIds.Count == 0)
+            return ([], 0);
+
+        var queryable = _context.Properties
+            .AsNoTracking()
+            .Where(p => p.Status == 2 && p.DeletedAt == null && districtIds.Contains(p.DistrictId));
+
+        if (query.DistrictId.HasValue && query.DistrictId.Value > 0)
+        {
+            if (districtIds.Contains(query.DistrictId.Value))
+            {
+                queryable = queryable.Where(p => p.DistrictId == query.DistrictId.Value);
+            }
+            else
+            {
+                return ([], 0);
+            }
+        }
+
+        if (query.PropertyTypeId.HasValue && query.PropertyTypeId.Value > 0)
+        {
+            queryable = queryable.Where(p => p.PropertyTypeId == query.PropertyTypeId.Value);
+        }
+
+        if (query.ListingTypeId.HasValue && query.ListingTypeId.Value > 0)
+        {
+            queryable = queryable.Where(p => p.ListingTypeId == query.ListingTypeId.Value);
+        }
+
+        if (query.MinPrice.HasValue && query.MinPrice.Value >= 0)
+        {
+            queryable = queryable.Where(p => p.AskingPrice >= query.MinPrice.Value);
+        }
+
+        if (query.MaxPrice.HasValue && query.MaxPrice.Value > 0)
+        {
+            queryable = queryable.Where(p => p.AskingPrice <= query.MaxPrice.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.SearchQuery))
+        {
+            var search = query.SearchQuery.Trim().ToLower();
+            queryable = queryable.Where(p =>
+                p.Title.ToLower().Contains(search) ||
+                p.ReferenceNo.ToLower().Contains(search) ||
+                p.AddressLine1.ToLower().Contains(search));
+        }
+
+        var totalCount = await queryable.CountAsync(cancellationToken);
+        if (totalCount == 0)
+            return ([], 0);
+
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var pageSize = query.PageSize < 1 ? 20 : query.PageSize;
+
+        var properties = await queryable
+            .OrderByDescending(p => p.PublishedAt ?? p.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var propIds = properties.Select(p => p.Id).ToList();
+        var ownerIds = properties.Select(p => p.OwnerUserId).Distinct().ToList();
+
+        var listers = await _context.Users
+            .AsNoTracking()
+            .Where(u => ownerIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, cancellationToken);
+
+        var districts = await _context.Districts
+            .AsNoTracking()
+            .ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
+
+        var cities = await _context.Cities
+            .AsNoTracking()
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        var propertyTypes = await _context.PropertyTypes
+            .AsNoTracking()
+            .ToDictionaryAsync(pt => pt.Id, pt => pt.Name, cancellationToken);
+
+        var listingTypes = await _context.ListingTypes
+            .AsNoTracking()
+            .ToDictionaryAsync(lt => lt.Id, lt => lt.Name, cancellationToken);
+
+        var mediaList = await _context.PropertyMedia
+            .AsNoTracking()
+            .Where(m => propIds.Contains(m.PropertyId))
+            .OrderBy(m => m.DisplayOrder)
+            .ToListAsync(cancellationToken);
+
+        var coverMap = mediaList
+            .GroupBy(m => m.PropertyId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.FirstOrDefault(m => m.IsCover)?.StorageKey ?? g.FirstOrDefault()?.StorageKey
+            );
+
+        var items = properties.Select(p =>
+        {
+            listers.TryGetValue(p.OwnerUserId, out var lister);
+            districts.TryGetValue(p.DistrictId, out var districtName);
+            cities.TryGetValue(p.CityId, out var cityName);
+            propertyTypes.TryGetValue(p.PropertyTypeId, out var propTypeName);
+            listingTypes.TryGetValue(p.ListingTypeId, out var listTypeName);
+            coverMap.TryGetValue(p.Id, out var coverKey);
+
+            return new AgentTerritoryPropertyResponse
+            {
+                PropertyId = p.Id,
+                ReferenceNo = p.ReferenceNo,
+                Title = p.Title,
+                Description = p.Description,
+                AskingPrice = p.AskingPrice,
+                IsNegotiable = p.IsNegotiable,
+                PropertyTypeId = p.PropertyTypeId,
+                PropertyTypeName = propTypeName ?? "Unknown",
+                ListingTypeId = p.ListingTypeId,
+                ListingTypeName = listTypeName ?? "Unknown",
+                DistrictId = p.DistrictId,
+                DistrictName = districtName ?? "Unknown",
+                CityId = p.CityId,
+                CityName = cityName ?? "Unknown",
+                AddressLine1 = p.AddressLine1,
+                PrimaryImageUrl = coverKey,
+                PublishedAt = p.PublishedAt,
+                CreatedAt = p.CreatedAt,
+                Lister = new AgentUserDto
+                {
+                    UserId = p.OwnerUserId,
+                    Name = lister != null ? $"{lister.FirstName} {lister.LastName}".Trim() : "Seller",
+                    PhoneNumber = lister?.PhoneNumber
+                }
+            };
+        }).ToList();
+
+        return (items, totalCount);
     }
 }
