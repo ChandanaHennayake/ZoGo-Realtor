@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using zogo.Application.Common;
@@ -124,6 +124,26 @@ public sealed class AgentController : ControllerBase
         {
             var result = await _agentService.GetPendingDocumentsAsync(userId.Value, cancellationToken);
             return Ok(ApiResponse<IReadOnlyList<AgentPendingDocumentResponse>>.Ok(result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("territory/properties")]
+    public async Task<IActionResult> GetTerritoryProperties(
+        [FromQuery] AgentTerritoryPropertiesQuery query,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var result = await _agentService.GetTerritoryPropertiesAsync(userId.Value, query, cancellationToken);
+            return Ok(ApiResponse<PagedResult<AgentTerritoryPropertyResponse>>.Ok(result));
         }
         catch (UnauthorizedAccessException ex)
         {

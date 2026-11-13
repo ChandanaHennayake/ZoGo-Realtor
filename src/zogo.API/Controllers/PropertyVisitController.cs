@@ -64,6 +64,29 @@ public sealed class PropertyVisitController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<VisitResponse>>.Ok(result));
     }
 
+    [HttpGet("agent")]
+    [Authorize(Roles = "AGT,ADM,Admin")]
+    public async Task<IActionResult> GetAgentVisits(CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var result = await _visitService.GetAgentVisitsAsync(userId.Value, cancellationToken);
+            return Ok(ApiResponse<IReadOnlyList<VisitResponse>>.Ok(result));
+        }
+        catch (NotFoundException ex)
+        {
+            return NotFound(ApiResponse.Fail(ex.Message));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("property/{propertyId:guid}")]
     public async Task<IActionResult> GetPropertyVisits(
         Guid propertyId,
