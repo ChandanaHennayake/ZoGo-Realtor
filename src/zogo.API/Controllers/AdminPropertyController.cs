@@ -10,7 +10,7 @@ namespace zogo.API.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/properties")]
-[Authorize(Roles = "ADM,Admin")]
+[Authorize(Roles = "ADM,Admin,AGT")]
 public sealed class AdminPropertyController : ControllerBase
 {
     private readonly IAdminPropertyService _adminPropertyService;
