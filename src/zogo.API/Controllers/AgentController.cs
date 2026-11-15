@@ -113,6 +113,48 @@ public sealed class AgentController : ControllerBase
         }
     }
 
+    [HttpPut("properties/{propertyId:guid}/visit-request")]
+    public async Task<IActionResult> MarkVisitRequested(
+        Guid propertyId,
+        [FromBody] MarkVisitRequestedRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var result = await _agentService.MarkVisitRequestedAsync(
+                userId.Value,
+                propertyId,
+                request,
+                cancellationToken);
+
+            return Ok(ApiResponse<BuyerPropertyInteractionResponse>.Ok(result, "Visit requested successfully by advisor."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+        }
+        catch (NotFoundException ex)
+        {
+            return NotFound(ApiResponse.Fail(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("documents/pending")]
     public async Task<IActionResult> GetPendingDocuments(CancellationToken cancellationToken)
     {

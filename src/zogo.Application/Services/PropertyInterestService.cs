@@ -119,6 +119,16 @@ public sealed class PropertyInterestService : IPropertyInterestService
         return MapToResponse(interest);
     }
 
+    public async Task<IReadOnlyList<BuyerInterestedPropertyItemResponse>> GetMyInterestsAsync(
+        Guid buyerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (buyerId == Guid.Empty)
+            throw new ArgumentException("Buyer ID is required.", nameof(buyerId));
+
+        return await _propertyInterestRepository.GetBuyerInterestsAsync(buyerId, cancellationToken);
+    }
+
     private static PropertyInterestResponse MapToResponse(PropertyInterest interest)
     {
         return new PropertyInterestResponse

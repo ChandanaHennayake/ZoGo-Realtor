@@ -150,4 +150,17 @@ public sealed class BuyerPropertyInterestController : ControllerBase
 
         return Ok(ApiResponse<PropertyInterestResponse>.Ok(result));
     }
+
+    [HttpGet("my")]
+    public async Task<IActionResult> GetMyInterests(CancellationToken cancellationToken)
+    {
+        var buyerIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+
+        if (!Guid.TryParse(buyerIdClaim, out var buyerId))
+            return Unauthorized();
+
+        var result = await _propertyInterestService.GetMyInterestsAsync(buyerId, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<BuyerInterestedPropertyItemResponse>>.Ok(result));
+    }
 }

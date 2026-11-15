@@ -316,6 +316,24 @@ public sealed class AgentRepository : IAgentRepository
             .FirstOrDefaultAsync(bi => bi.PropertyId == propertyId, cancellationToken);
     }
 
+    public async Task AddInteractionAsync(BuyerPropertyInteraction interaction, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(interaction);
+        await _context.BuyerPropertyInteractions.AddAsync(interaction, cancellationToken);
+    }
+
+    public async Task AddVisitAsync(PropertyVisit visit, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(visit);
+        await _context.PropertyVisits.AddAsync(visit, cancellationToken);
+    }
+
+    public async Task AddNotificationAsync(zogo.Domain.Entities.Notification.UserNotification notification, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+        await _context.UserNotifications.AddAsync(notification, cancellationToken);
+    }
+
     public async Task<(IReadOnlyList<AgentTerritoryPropertyResponse> Items, int TotalCount)> GetTerritoryPropertiesAsync(
         IReadOnlyList<short> districtIds,
         AgentTerritoryPropertiesQuery query,

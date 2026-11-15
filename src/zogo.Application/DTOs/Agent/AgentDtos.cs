@@ -108,6 +108,14 @@ public class MarkVisitedRequest
     public Guid? BuyerId { get; set; }
 }
 
+public class MarkVisitRequestedRequest
+{
+    public Guid BuyerId { get; set; }
+    public DateTime? ScheduledAt { get; set; }
+    public string? TimeSlot { get; set; }
+    public string? Notes { get; set; }
+}
+
 public class AgentTerritoryPropertyResponse
 {
     public Guid PropertyId { get; set; }

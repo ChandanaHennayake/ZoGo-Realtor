@@ -5,6 +5,7 @@ using zogo.Application.Exceptions;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
 using zogo.Domain.Entities.Agent;
+using zogo.Domain.Entities.Buyer;
 using zogo.Domain.Enums;
 
 namespace zogo.Application.Services;
@@ -93,6 +94,89 @@ public sealed class AgentService : IAgentService
             BuyerId = interaction.BuyerId,
             CurrentStatus = interaction.CurrentStatus,
             CurrentStatusName = "VISITED"
+        };
+    }
+
+    public async Task<BuyerPropertyInteractionResponse> MarkVisitRequestedAsync(
+        Guid userId,
+        Guid propertyId,
+        MarkVisitRequestedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.BuyerId == Guid.Empty)
+            throw new ArgumentException("Buyer ID is required.", nameof(request.BuyerId));
+
+        var agent = await GetActiveAgentOrThrowAsync(userId, cancellationToken);
+        var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
+
+        var property = await _agentRepository.GetPropertyByIdAsync(propertyId, cancellationToken);
+        if (property is null)
+            throw new NotFoundException("Property", propertyId);
+
+        if (!districtIds.Contains(property.DistrictId))
+        {
+            throw new UnauthorizedAccessException(
+                "You are not authorized to manage properties outside your assigned operating districts.");
+        }
+
+        var interaction = await _agentRepository.GetInteractionAsync(propertyId, request.BuyerId, cancellationToken);
+        if (interaction is null)
+        {
+            interaction = BuyerPropertyInteraction.Create(
+                propertyId,
+                request.BuyerId,
+                (short)BuyerPropertyInteractionStatus.VisitRequested);
+            await _agentRepository.AddInteractionAsync(interaction, cancellationToken);
+        }
+        else
+        {
+            interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.VisitRequested);
+        }
+
+        // Also schedule an official PropertyVisit record for the buyer
+        var scheduledAtUtc = request.ScheduledAt.HasValue
+            ? (request.ScheduledAt.Value.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(request.ScheduledAt.Value, DateTimeKind.Utc)
+                : request.ScheduledAt.Value.ToUniversalTime())
+            : DateTime.UtcNow.AddDays(1);
+
+        if (scheduledAtUtc.Date < DateTime.UtcNow.Date)
+        {
+            scheduledAtUtc = DateTime.UtcNow.AddDays(1);
+        }
+
+        var visit = PropertyVisit.Create(
+            propertyId,
+            request.BuyerId,
+            scheduledAtUtc,
+            request.TimeSlot ?? "Morning (09:00 AM - 12:00 PM)",
+            request.Notes ?? "Visit requested via Advisor");
+
+        visit.Confirm(userId, "Auto-confirmed by territory advisor");
+        await _agentRepository.AddVisitAsync(visit, cancellationToken);
+
+        // Send formal In-App Notification to Buyer with the specific Date, Time Slot and Property Title
+        var dateFormatted = scheduledAtUtc.ToString("dd MMM yyyy");
+        var timeSlotText = request.TimeSlot ?? "Morning (09:00 AM - 12:00 PM)";
+        var notification = zogo.Domain.Entities.Notification.UserNotification.Create(
+            request.BuyerId,
+            "VISIT_REQUESTED",
+            "Property Visit Scheduled",
+            $"Your Realtor Advisor has scheduled a property visit for \"{property.Title}\" on {dateFormatted} during {timeSlotText}.",
+            visit.Id.ToString(),
+            "VISIT");
+        await _agentRepository.AddNotificationAsync(notification, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return new BuyerPropertyInteractionResponse
+        {
+            Id = interaction.Id,
+            PropertyId = interaction.PropertyId,
+            BuyerId = interaction.BuyerId,
+            CurrentStatus = interaction.CurrentStatus,
+            CurrentStatusName = "VISIT_REQUESTED"
         };
     }
 
