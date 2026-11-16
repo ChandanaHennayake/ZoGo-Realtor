@@ -13,7 +13,7 @@ public interface IPropertyVisitRepository
 
     Task<IReadOnlyList<VisitResponse>> GetVisitsByPropertyIdAsync(Guid propertyId, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<VisitResponse>> GetVisitsByAgentDistrictsAsync(IReadOnlyList<short> districtIds, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VisitResponse>> GetVisitsByAgentDistrictsAsync(IReadOnlyList<short> districtIds, Guid? agentUserId = null, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<VisitResponse>> GetAllVisitsAsync(short? status, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 }

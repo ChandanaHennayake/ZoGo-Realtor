@@ -35,7 +35,8 @@ public class PropertyVisit
         Guid buyerId,
         DateTime scheduledAt,
         string? timeSlot,
-        string? buyerNotes)
+        string? buyerNotes,
+        Guid? assignedAgentId = null)
     {
         if (propertyId == Guid.Empty)
             throw new ArgumentException("Property ID is required.", nameof(propertyId));
@@ -58,6 +59,7 @@ public class PropertyVisit
             ScheduledAt = scheduledAtUtc,
             TimeSlot = string.IsNullOrWhiteSpace(timeSlot) ? null : timeSlot.Trim(),
             BuyerNotes = string.IsNullOrWhiteSpace(buyerNotes) ? null : buyerNotes.Trim(),
+            AssignedAgentId = assignedAgentId,
             Status = 1, // Requested
             CreatedAt = DateTime.UtcNow
         };

@@ -85,6 +85,14 @@ public sealed class AgentService : IAgentService
         }
 
         interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.Visited);
+
+        // Complete the underlying PropertyVisit so agent calendar and buyer activities show Completed
+        var visit = await _agentRepository.GetLatestVisitAsync(propertyId, buyerId, cancellationToken);
+        if (visit != null && visit.Status != 3 && visit.Status != 4 && visit.Status != 5)
+        {
+            visit.Complete("Completed on site by agent");
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new BuyerPropertyInteractionResponse
@@ -151,9 +159,9 @@ public sealed class AgentService : IAgentService
             request.BuyerId,
             scheduledAtUtc,
             request.TimeSlot ?? "Morning (09:00 AM - 12:00 PM)",
-            request.Notes ?? "Visit requested via Advisor");
+            request.Notes ?? "Visit requested via Advisor",
+            userId);
 
-        visit.Confirm(userId, "Auto-confirmed by territory advisor");
         await _agentRepository.AddVisitAsync(visit, cancellationToken);
 
         // Send formal In-App Notification to Buyer with the specific Date, Time Slot and Property Title

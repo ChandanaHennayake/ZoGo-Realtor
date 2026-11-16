@@ -45,6 +45,7 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
 
     public async Task<IReadOnlyList<VisitResponse>> GetVisitsByAgentDistrictsAsync(
         IReadOnlyList<short> districtIds,
+        Guid? agentUserId = null,
         CancellationToken cancellationToken = default)
     {
         var visits = await _context.PropertyVisits
@@ -52,7 +53,9 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
             .Include(v => v.Property)
             .Include(v => v.Buyer)
             .Include(v => v.AssignedAgent)
-            .Where(v => v.DeletedAt == null && districtIds.Contains(v.Property!.DistrictId))
+            .Where(v => v.DeletedAt == null && (
+                districtIds.Contains(v.Property!.DistrictId) ||
+                (agentUserId.HasValue && v.AssignedAgentId == agentUserId.Value)))
             .OrderByDescending(v => v.ScheduledAt)
             .ToListAsync(cancellationToken);
 

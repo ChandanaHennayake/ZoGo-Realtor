@@ -328,6 +328,21 @@ public sealed class AgentRepository : IAgentRepository
         await _context.PropertyVisits.AddAsync(visit, cancellationToken);
     }
 
+    public async Task<PropertyVisit?> GetLatestVisitAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default)
+    {
+        var query = _context.PropertyVisits
+            .Where(v => v.PropertyId == propertyId && v.DeletedAt == null);
+
+        if (buyerId.HasValue && buyerId.Value != Guid.Empty)
+        {
+            query = query.Where(v => v.BuyerId == buyerId.Value);
+        }
+
+        return await query
+            .OrderByDescending(v => v.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task AddNotificationAsync(zogo.Domain.Entities.Notification.UserNotification notification, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notification);

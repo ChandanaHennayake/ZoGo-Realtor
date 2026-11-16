@@ -112,7 +112,7 @@ public sealed class PropertyVisitService : IPropertyVisitService
             throw new NotFoundException("AgentProfile", agentUserId);
 
         var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
-        return await _visitRepository.GetVisitsByAgentDistrictsAsync(districtIds, cancellationToken);
+        return await _visitRepository.GetVisitsByAgentDistrictsAsync(districtIds, agentUserId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VisitResponse>> GetAllVisitsAsync(
