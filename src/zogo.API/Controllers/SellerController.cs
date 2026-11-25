@@ -1,6 +1,7 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using zogo.Application.DTOs.Seller;
 using zogo.Application.Interfaces.Services;
 
 namespace zogo.API.Controllers;
@@ -20,6 +21,7 @@ public class SellerController : ControllerBase
 
     [HttpPost("activate")]
     public async Task<IActionResult> ActivateSeller(
+        [FromBody] ActivateSellerRequest? request,
         CancellationToken cancellationToken)
     {
         var userIdClaim =
@@ -31,11 +33,19 @@ public class SellerController : ControllerBase
             return Unauthorized();
         }
 
-        var result =
-            await _sellerService.ActivateSellerAsync(
-                userId,
-                cancellationToken);
+        try
+        {
+            var result =
+                await _sellerService.ActivateSellerAsync(
+                    userId,
+                    request,
+                    cancellationToken);
 
-        return Ok(result);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

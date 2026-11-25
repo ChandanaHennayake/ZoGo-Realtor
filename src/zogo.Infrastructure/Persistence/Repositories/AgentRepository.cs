@@ -328,6 +328,23 @@ public sealed class AgentRepository : IAgentRepository
         await _context.PropertyVisits.AddAsync(visit, cancellationToken);
     }
 
+    public async Task<PropertyOffer?> GetActiveOfferAsync(Guid propertyId, Guid buyerId, CancellationToken cancellationToken = default)
+    {
+        return await _context.PropertyOffers
+            .FirstOrDefaultAsync(
+                o => o.PropertyId == propertyId &&
+                     o.BuyerId == buyerId &&
+                     o.DeletedAt == null &&
+                     (o.Status == 1 || o.Status == 2),
+                cancellationToken);
+    }
+
+    public async Task AddOfferAsync(PropertyOffer offer, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        await _context.PropertyOffers.AddAsync(offer, cancellationToken);
+    }
+
     public async Task<PropertyVisit?> GetLatestVisitAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default)
     {
         var query = _context.PropertyVisits

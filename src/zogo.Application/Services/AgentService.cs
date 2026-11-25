@@ -59,21 +59,9 @@ public sealed class AgentService : IAgentService
         Guid? buyerId = null,
         CancellationToken cancellationToken = default)
     {
-        var agent = await GetActiveAgentOrThrowAsync(userId, cancellationToken);
-        var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
+        var property = await GetAuthorizedDistrictPropertyAsync(userId, propertyId, cancellationToken);
 
-        var property = await _agentRepository.GetPropertyByIdAsync(propertyId, cancellationToken);
-        if (property is null)
-            throw new NotFoundException("Property", propertyId);
-
-        // STEP 10 & 14: Verify property belongs to one of Agent's assigned districts
-        if (!districtIds.Contains(property.DistrictId))
-        {
-            throw new UnauthorizedAccessException(
-                "You are not authorized to manage properties outside your assigned operating districts.");
-        }
-
-        var interaction = await _agentRepository.GetInteractionAsync(propertyId, buyerId, cancellationToken);
+        var interaction = await _agentRepository.GetInteractionAsync(property.Id, buyerId, cancellationToken);
         if (interaction is null)
             throw new KeyNotFoundException("No buyer interaction found for this property.");
 
@@ -95,14 +83,7 @@ public sealed class AgentService : IAgentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new BuyerPropertyInteractionResponse
-        {
-            Id = interaction.Id,
-            PropertyId = interaction.PropertyId,
-            BuyerId = interaction.BuyerId,
-            CurrentStatus = interaction.CurrentStatus,
-            CurrentStatusName = "VISITED"
-        };
+        return MapInteractionResponse(interaction, "VISITED");
     }
 
     public async Task<BuyerPropertyInteractionResponse> MarkVisitRequestedAsync(
@@ -115,20 +96,9 @@ public sealed class AgentService : IAgentService
         if (request.BuyerId == Guid.Empty)
             throw new ArgumentException("Buyer ID is required.", nameof(request.BuyerId));
 
-        var agent = await GetActiveAgentOrThrowAsync(userId, cancellationToken);
-        var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
+        var property = await GetAuthorizedDistrictPropertyAsync(userId, propertyId, cancellationToken);
 
-        var property = await _agentRepository.GetPropertyByIdAsync(propertyId, cancellationToken);
-        if (property is null)
-            throw new NotFoundException("Property", propertyId);
-
-        if (!districtIds.Contains(property.DistrictId))
-        {
-            throw new UnauthorizedAccessException(
-                "You are not authorized to manage properties outside your assigned operating districts.");
-        }
-
-        var interaction = await _agentRepository.GetInteractionAsync(propertyId, request.BuyerId, cancellationToken);
+        var interaction = await _agentRepository.GetInteractionAsync(property.Id, request.BuyerId, cancellationToken);
         if (interaction is null)
         {
             interaction = BuyerPropertyInteraction.Create(
@@ -178,15 +148,159 @@ public sealed class AgentService : IAgentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new BuyerPropertyInteractionResponse
-        {
-            Id = interaction.Id,
-            PropertyId = interaction.PropertyId,
-            BuyerId = interaction.BuyerId,
-            CurrentStatus = interaction.CurrentStatus,
-            CurrentStatusName = "VISIT_REQUESTED"
-        };
+        return MapInteractionResponse(interaction, "VISIT_REQUESTED");
     }
+
+    public async Task<BuyerPropertyInteractionResponse> MarkDocumentsRequestedAsync(
+        Guid userId,
+        Guid propertyId,
+        MarkDocumentsRequestedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.BuyerId == Guid.Empty)
+            throw new ArgumentException("Buyer ID is required.", nameof(request.BuyerId));
+
+        var property = await GetAuthorizedDistrictPropertyAsync(userId, propertyId, cancellationToken);
+
+        var interaction = await _agentRepository.GetInteractionAsync(property.Id, request.BuyerId, cancellationToken);
+        if (interaction is null)
+            throw new KeyNotFoundException("No buyer interaction found for this property.");
+
+        if (interaction.CurrentStatus != (short)BuyerPropertyInteractionStatus.Visited)
+        {
+            throw new InvalidOperationException(
+                $"Cannot request documents. Current interaction status must be 3 (VISITED), but is {interaction.CurrentStatus}.");
+        }
+
+        interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.DocumentsRequested);
+
+        var notesTrimmed = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        var noteSuffix = notesTrimmed != null ? $" Note: {notesTrimmed}" : string.Empty;
+
+        var buyerNotif = zogo.Domain.Entities.Notification.UserNotification.Create(
+            request.BuyerId,
+            "DOCUMENTS_REQUESTED",
+            "Documents Requested",
+            notesTrimmed ?? $"Your Realtor Advisor has moved \"{property.Title}\" to the document verification stage.",
+            property.Id.ToString(),
+            "Property");
+        await _agentRepository.AddNotificationAsync(buyerNotif, cancellationToken);
+
+        var sellerNotif = zogo.Domain.Entities.Notification.UserNotification.Create(
+            property.OwnerUserId,
+            "DOCUMENTS_REQUESTED",
+            "Document Requested by Advisor",
+            $"Your Realtor Advisor requested closing documents for \"{property.Title}\" after the buyer-seller visit.{noteSuffix}",
+            property.Id.ToString(),
+            "Property");
+        await _agentRepository.AddNotificationAsync(sellerNotif, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return MapInteractionResponse(interaction, "DOCUMENTS_REQUESTED");
+    }
+
+    public async Task<BuyerPropertyInteractionResponse> MarkFinalOfferAsync(
+        Guid userId,
+        Guid propertyId,
+        MarkFinalOfferRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.BuyerId == Guid.Empty)
+            throw new ArgumentException("Buyer ID is required.", nameof(request.BuyerId));
+
+        if (request.OfferAmount <= 0)
+            throw new ArgumentException("Final offer amount must be greater than zero.", nameof(request.OfferAmount));
+
+        var property = await GetAuthorizedDistrictPropertyAsync(userId, propertyId, cancellationToken);
+
+        var interaction = await _agentRepository.GetInteractionAsync(property.Id, request.BuyerId, cancellationToken);
+        if (interaction is null)
+            throw new KeyNotFoundException("No buyer interaction found for this property.");
+
+        if (interaction.CurrentStatus != (short)BuyerPropertyInteractionStatus.DocumentsRequested &&
+            interaction.CurrentStatus != (short)BuyerPropertyInteractionStatus.Negotiating)
+        {
+            throw new InvalidOperationException(
+                $"Cannot mark final offer. Current interaction status must be 4 (DOCUMENTS_REQUESTED) or 5 (NEGOTIATING), but is {interaction.CurrentStatus}.");
+        }
+
+        var existingOffer = await _agentRepository.GetActiveOfferAsync(property.Id, request.BuyerId, cancellationToken);
+        if (existingOffer is not null)
+        {
+            throw new InvalidOperationException("An active final offer already exists for this buyer and property.");
+        }
+
+        var notesTrimmed = string.IsNullOrWhiteSpace(request.Notes)
+            ? "Final offer recorded by Realtor Advisor after document completion."
+            : request.Notes.Trim();
+
+        var offer = PropertyOffer.Create(
+            property.Id,
+            request.BuyerId,
+            request.OfferAmount,
+            notesTrimmed,
+            null);
+
+        await _agentRepository.AddOfferAsync(offer, cancellationToken);
+        interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferSubmitted);
+
+        var sellerNotif = zogo.Domain.Entities.Notification.UserNotification.Create(
+            property.OwnerUserId,
+            "FINAL_OFFER_SUBMITTED",
+            "Final Offer Ready for Selection",
+            $"Documents are completed for \"{property.Title}\" and a final offer of LKR {request.OfferAmount:N0} is ready for your selection in the Offers tab.",
+            offer.Id.ToString(),
+            "Offer");
+        await _agentRepository.AddNotificationAsync(sellerNotif, cancellationToken);
+
+        var buyerNotif = zogo.Domain.Entities.Notification.UserNotification.Create(
+            request.BuyerId,
+            "FINAL_OFFER_SUBMITTED",
+            "Final Offer Recorded",
+            $"Your Advisor recorded a final offer of LKR {request.OfferAmount:N0} for \"{property.Title}\" and sent it to the seller.",
+            offer.Id.ToString(),
+            "Offer");
+        await _agentRepository.AddNotificationAsync(buyerNotif, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return MapInteractionResponse(interaction, "OFFER_SUBMITTED");
+    }
+
+    private async Task<zogo.Domain.Entities.Master.Property> GetAuthorizedDistrictPropertyAsync(
+        Guid userId,
+        Guid propertyId,
+        CancellationToken cancellationToken)
+    {
+        var agent = await GetActiveAgentOrThrowAsync(userId, cancellationToken);
+        var districtIds = agent.AgentDistricts.Select(d => d.DistrictId).ToList();
+
+        var property = await _agentRepository.GetPropertyByIdAsync(propertyId, cancellationToken);
+        if (property is null)
+            throw new NotFoundException("Property", propertyId);
+
+        if (!districtIds.Contains(property.DistrictId))
+        {
+            throw new UnauthorizedAccessException(
+                "You are not authorized to manage properties outside your assigned operating districts.");
+        }
+
+        return property;
+    }
+
+    private static BuyerPropertyInteractionResponse MapInteractionResponse(
+        BuyerPropertyInteraction interaction,
+        string statusName) => new()
+    {
+        Id = interaction.Id,
+        PropertyId = interaction.PropertyId,
+        BuyerId = interaction.BuyerId,
+        CurrentStatus = interaction.CurrentStatus,
+        CurrentStatusName = statusName
+    };
 
     public async Task<IReadOnlyList<AgentPendingDocumentResponse>> GetPendingDocumentsAsync(
         Guid userId,

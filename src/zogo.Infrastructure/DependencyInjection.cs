@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
 using zogo.Application.Services;
@@ -16,9 +17,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        var connectionString = BuildNpgsqlConnectionString(configuration);
+
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(
-                configuration.GetConnectionString("DefaultConnection"),
+                connectionString,
                 npgsqlOptions =>
                 {
                     npgsqlOptions.EnableRetryOnFailure(
@@ -31,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<IAgreementRepository, AgreementRepository>();
         services.AddScoped<IGoogleAuthenticationService, GoogleAuthenticationService>();
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -62,5 +66,61 @@ public static class DependencyInjection
         services.AddScoped<ISystemConfigurationRepository, SystemConfigurationRepository>();
 
         return services;
+    }
+
+    private static string BuildNpgsqlConnectionString(IConfiguration configuration)
+    {
+        var raw = new[]
+        {
+            configuration.GetConnectionString("DefaultConnection"),
+            configuration["DATABASE_URL"]
+        }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+            ?? throw new InvalidOperationException(
+                "Database connection string is missing. Set ConnectionStrings__DefaultConnection or DATABASE_URL.");
+
+        raw = raw.Trim();
+        NpgsqlConnectionStringBuilder builder;
+
+        if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            var uri = new Uri(raw);
+            var userInfo = uri.UserInfo.Split(':', 2);
+            builder = new NpgsqlConnectionStringBuilder
+            {
+                Host = uri.Host,
+                Port = uri.Port > 0 ? uri.Port : 5432,
+                Database = string.IsNullOrWhiteSpace(uri.AbsolutePath.Trim('/'))
+                    ? "postgres"
+                    : Uri.UnescapeDataString(uri.AbsolutePath.Trim('/')),
+                Username = userInfo.Length > 0 ? Uri.UnescapeDataString(userInfo[0]) : string.Empty,
+                Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
+                SslMode = SslMode.Require
+            };
+        }
+        else
+        {
+            builder = new NpgsqlConnectionStringBuilder(raw);
+        }
+
+        if (!string.Equals(builder.Host, "localhost", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(builder.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase) &&
+            builder.SslMode == SslMode.Disable)
+        {
+            builder.SslMode = SslMode.Require;
+        }
+
+        // Supabase transaction pooler (PgBouncer on port 6543) does not support persistent prepared statements
+        if (builder.Port == 6543)
+        {
+            builder.NoResetOnClose = true;
+            builder.MaxAutoPrepare = 0;
+        }
+
+        builder.Pooling = true;
+        if (builder.KeepAlive <= 0) builder.KeepAlive = 30;
+        if (builder.ConnectionIdleLifetime <= 0) builder.ConnectionIdleLifetime = 60;
+
+        return builder.ConnectionString;
     }
 }

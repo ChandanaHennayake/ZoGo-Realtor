@@ -155,6 +155,59 @@ public sealed class AgentController : ControllerBase
         }
     }
 
+    [HttpPut("properties/{propertyId:guid}/documents-request")]
+    public Task<IActionResult> MarkDocumentsRequested(
+        Guid propertyId,
+        [FromBody] MarkDocumentsRequestedRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteAgentMutationAsync(
+            userId => _agentService.MarkDocumentsRequestedAsync(userId, propertyId, request, cancellationToken),
+            "Property moved to Document Requested stage.");
+
+    [HttpPut("properties/{propertyId:guid}/final-offer")]
+    public Task<IActionResult> MarkFinalOffer(
+        Guid propertyId,
+        [FromBody] MarkFinalOfferRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteAgentMutationAsync(
+            userId => _agentService.MarkFinalOfferAsync(userId, propertyId, request, cancellationToken),
+            "Final offer submitted successfully.");
+
+    private async Task<IActionResult> ExecuteAgentMutationAsync(
+        Func<Guid, Task<BuyerPropertyInteractionResponse>> action,
+        string successMessage)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+            return Unauthorized();
+
+        try
+        {
+            var result = await action(userId.Value);
+            return Ok(ApiResponse<BuyerPropertyInteractionResponse>.Ok(result, successMessage));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+        }
+        catch (NotFoundException ex)
+        {
+            return NotFound(ApiResponse.Fail(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("documents/pending")]
     public async Task<IActionResult> GetPendingDocuments(CancellationToken cancellationToken)
     {

@@ -30,5 +30,7 @@ public interface IAgentRepository
     Task<PropertyVisit?> GetLatestVisitAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default);
     Task AddInteractionAsync(BuyerPropertyInteraction interaction, CancellationToken cancellationToken = default);
     Task AddVisitAsync(PropertyVisit visit, CancellationToken cancellationToken = default);
+    Task<PropertyOffer?> GetActiveOfferAsync(Guid propertyId, Guid buyerId, CancellationToken cancellationToken = default);
+    Task AddOfferAsync(PropertyOffer offer, CancellationToken cancellationToken = default);
     Task AddNotificationAsync(zogo.Domain.Entities.Notification.UserNotification notification, CancellationToken cancellationToken = default);
 }

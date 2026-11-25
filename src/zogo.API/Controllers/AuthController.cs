@@ -28,12 +28,23 @@ public sealed class AuthController : ControllerBase
         [FromBody] RegisterRequest request,
         CancellationToken cancellationToken)
     {
-        var result =
-            await _authenticationService.RegisterAsync(
-                request,
-                cancellationToken);
+        try
+        {
+            var result =
+                await _authenticationService.RegisterAsync(
+                    request,
+                    cancellationToken);
 
-        return Ok(result);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ApplicationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
     }
 
     [HttpPost("login")]

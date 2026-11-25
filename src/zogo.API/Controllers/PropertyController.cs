@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using zogo.Application.DTOs.Properties;
@@ -67,8 +67,20 @@ public sealed class PropertyController : ControllerBase
             propertyId,
             cancellationToken);
 
-        if (result is null)
-            return NotFound();
+        if (result is null) return NotFound();
+
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var isPrivileged =
+            (Guid.TryParse(userIdClaim, out var callerId) && callerId == result.OwnerUserId) ||
+            User.IsInRole("ADM") ||
+            User.IsInRole("Admin") ||
+            User.IsInRole("AGT");
+
+        if (!isPrivileged)
+        {
+            result.DocumentRequests = [];
+            result.FinalOffers = [];
+        }
 
         return Ok(result);
     }

@@ -57,11 +57,34 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         return await QueryOffers(o => o.BuyerId == buyerId && o.DeletedAt == null, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<OfferResponse>> GetOffersBySellerIdAsync(
+        Guid sellerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await QueryOffers(
+            o => o.DeletedAt == null &&
+                 o.Property != null &&
+                 o.Property.DeletedAt == null &&
+                 (o.Property.OwnerUserId == sellerId || o.Property.CreatedBy == sellerId),
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyList<OfferResponse>> GetOffersByPropertyIdAsync(
         Guid propertyId,
         CancellationToken cancellationToken = default)
     {
         return await QueryOffers(o => o.PropertyId == propertyId && o.DeletedAt == null, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PropertyOffer>> GetActiveOffersByPropertyIdAsync(
+        Guid propertyId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.PropertyOffers
+            .Where(o => o.PropertyId == propertyId &&
+                        o.DeletedAt == null &&
+                        (o.Status == 1 || o.Status == 2))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<OfferResponse>> GetAllOffersAsync(
@@ -113,7 +136,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
 
         var districtIds = offers.Where(o => o.Property != null).Select(o => o.Property!.DistrictId).Distinct().ToList();
         var cityIds = offers.Where(o => o.Property != null).Select(o => o.Property!.CityId).Distinct().ToList();
-        var sellerIds = offers.Where(o => o.Property != null).Select(o => o.Property!.CreatedBy).Distinct().ToList();
+        var sellerIds = offers.Where(o => o.Property != null).Select(o => o.Property!.OwnerUserId).Distinct().ToList();
 
         var districts = await _context.Districts
             .AsNoTracking()
@@ -134,7 +157,8 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         {
             districts.TryGetValue(o.Property?.DistrictId ?? 0, out var districtName);
             cities.TryGetValue(o.Property?.CityId ?? 0, out var cityName);
-            sellers.TryGetValue(o.Property?.CreatedBy ?? Guid.Empty, out var sellerName);
+            var ownerId = o.Property?.OwnerUserId ?? Guid.Empty;
+            sellers.TryGetValue(ownerId, out var sellerName);
 
             return new OfferResponse
             {
@@ -149,7 +173,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
                 BuyerName = o.Buyer != null ? $"{o.Buyer.FirstName} {o.Buyer.LastName}".Trim() : "Buyer",
                 BuyerEmail = o.Buyer?.Email ?? string.Empty,
                 BuyerPhone = o.Buyer?.PhoneNumber ?? string.Empty,
-                SellerId = o.Property?.CreatedBy ?? Guid.Empty,
+                SellerId = ownerId,
                 SellerName = sellerName ?? "Seller",
                 OfferAmount = o.OfferAmount,
                 CounterAmount = o.CounterAmount,

@@ -229,7 +229,9 @@ public sealed class PropertyService : IPropertyService
             UpdatedAt = property.UpdatedAt,
 
             AdminNotes = adminNotes,
-            RejectionReason = rejectionReason
+            RejectionReason = rejectionReason,
+            DocumentRequests = await _propertyRepository.GetDocumentRequestsByPropertyIdAsync(property.Id, cancellationToken),
+            FinalOffers = await _propertyRepository.GetFinalOffersByPropertyIdAsync(property.Id, cancellationToken)
         };
     }
 
@@ -248,6 +250,8 @@ public sealed class PropertyService : IPropertyService
 
         var propertyIds = properties.Select(p => p.Id.ToString()).ToList();
         var notesDict = await _notificationRepository.GetLatestNotesForReferencesAsync(propertyIds, cancellationToken);
+        var docRequestsDict = await _propertyRepository.GetDocumentRequestsByOwnerUserIdAsync(userId, cancellationToken);
+        var finalOffersDict = await _propertyRepository.GetFinalOffersByOwnerUserIdAsync(userId, cancellationToken);
 
         return properties
             .Select(property => new GetPropertyResponse
@@ -291,7 +295,9 @@ public sealed class PropertyService : IPropertyService
                 UpdatedAt = property.UpdatedAt,
 
                 AdminNotes = property.Status == 9 && notesDict.TryGetValue(property.Id.ToString(), out var note) ? note : null,
-                RejectionReason = property.Status == 10 && notesDict.TryGetValue(property.Id.ToString(), out var rej) ? rej : null
+                RejectionReason = property.Status == 10 && notesDict.TryGetValue(property.Id.ToString(), out var rej) ? rej : null,
+                DocumentRequests = docRequestsDict.TryGetValue(property.Id, out var docReqs) ? docReqs : [],
+                FinalOffers = finalOffersDict.TryGetValue(property.Id, out var finalOffers) ? finalOffers : []
             })
             .ToList();
     }

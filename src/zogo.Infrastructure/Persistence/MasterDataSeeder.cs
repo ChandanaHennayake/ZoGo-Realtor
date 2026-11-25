@@ -189,6 +189,60 @@ public static class MasterDataSeeder
                 await context.SystemConfigurations.AddAsync(initialConfig);
                 await context.SaveChangesAsync();
             }
+
+            // Ensure Agreements and UserAgreementAcceptances tables exist and seed Buyer & Seller agreements
+            await context.Database.ExecuteSqlRawAsync(@"
+                CREATE TABLE IF NOT EXISTS ""Agreements"" (
+                    ""Id"" UUID PRIMARY KEY,
+                    ""Type"" VARCHAR(40) NOT NULL,
+                    ""Title"" VARCHAR(200) NOT NULL,
+                    ""Version"" VARCHAR(40) NOT NULL,
+                    ""Content"" TEXT NOT NULL,
+                    ""IsActive"" BOOLEAN NOT NULL DEFAULT TRUE,
+                    ""CreatedAt"" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                    ""UpdatedAt"" TIMESTAMP WITH TIME ZONE NULL
+                );
+                CREATE TABLE IF NOT EXISTS ""UserAgreementAcceptances"" (
+                    ""Id"" UUID PRIMARY KEY,
+                    ""UserId"" UUID NOT NULL REFERENCES ""Users""(""Id"") ON DELETE CASCADE,
+                    ""AgreementId"" UUID NOT NULL REFERENCES ""Agreements""(""Id"") ON DELETE RESTRICT,
+                    ""AgreementType"" VARCHAR(40) NOT NULL,
+                    ""AgreementVersion"" VARCHAR(40) NOT NULL,
+                    ""AcceptedAt"" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+                );
+            ");
+
+            if (!await context.Agreements.AnyAsync(a => a.Type == "BUYER" && a.IsActive))
+            {
+                var buyerAgreement = Agreement.Create(
+                    "BUYER",
+                    "ZoGo Realtor Buyer Platform Agreement",
+                    "1.0",
+                    "By registering on ZoGo Realtor as a Buyer, you agree to the following terms:\n\n" +
+                    "1. Genuine Inquiries: Property interests, visit requests, and document verification requests submitted through the platform represent genuine purchase/rental intent.\n" +
+                    "2. Advisor Coordination: All site visits, seller introductions, document checks, and final offer submissions are coordinated through your assigned licensed district Realtor Advisor.\n" +
+                    "3. Confidential Records: Seller contact numbers, ownership documents, and survey plans shared during verification may only be used for evaluating the specific property transaction.\n" +
+                    "4. Final Offer Binding Terms: When an Advisor records your agreed final offer after completing document checks, it will be presented to the registered Seller for final selection.\n" +
+                    "5. Compliance: You agree to provide accurate personal and contact details and follow all applicable Sri Lankan property and anti-fraud laws.");
+                await context.Agreements.AddAsync(buyerAgreement);
+                await context.SaveChangesAsync();
+            }
+
+            if (!await context.Agreements.AnyAsync(a => a.Type == "SELLER" && a.IsActive))
+            {
+                var sellerAgreement = Agreement.Create(
+                    "SELLER",
+                    "ZoGo Realtor Seller Listing & Brokerage Agreement",
+                    "1.0",
+                    "By activating a Seller account on ZoGo Realtor, you agree to the following terms:\n\n" +
+                    "1. Ownership & Authority: You confirm that you are the legal owner or authorized representative of every property you list on ZoGo Realtor.\n" +
+                    "2. Accurate Listing Details & Approval: All property descriptions, pricing, photos, and legal details must be truthful and pass Admin review before publication.\n" +
+                    "3. Advisor Facilitation & Visits: District Realtor Advisors are authorized to coordinate qualified buyer inquiries, arrange property visits, and verify legal documents prior to final offer submission.\n" +
+                    "4. Document Verification Stage: When an Advisor requests documents after a completed buyer-seller visit, you agree to upload valid title deeds, survey plans, and supporting certificates promptly.\n" +
+                    "5. Final Buyer Selection & Commission: Once you select and accept a final offer in the Offers portal, the property transitions to Sold and agreed platform brokerage terms apply.");
+                await context.Agreements.AddAsync(sellerAgreement);
+                await context.SaveChangesAsync();
+            }
         }
         catch (Exception ex)
         {

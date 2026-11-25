@@ -1,3 +1,5 @@
+using zogo.Application.DTOs.Offers;
+
 namespace zogo.Application.DTOs.Properties;
 
 public sealed class GetPropertyResponse
@@ -45,5 +47,22 @@ public sealed class GetPropertyResponse
 
     public string? AdminNotes { get; set; }
     public string? RejectionReason { get; set; }
+
+    public IReadOnlyList<PropertyDocumentRequestBuyerDto> DocumentRequests { get; set; } = [];
+    public IReadOnlyList<OfferResponse> FinalOffers { get; set; } = [];
+}
+
+public sealed class PropertyDocumentRequestBuyerDto
+{
+    public Guid InteractionId { get; set; }
+    public Guid PropertyId { get; set; }
+    public Guid BuyerId { get; set; }
+    public string BuyerName { get; set; } = string.Empty;
+    public string? BuyerPhone { get; set; }
+    public string? BuyerEmail { get; set; }
+    public DateTime? RequestedAt { get; set; }
+    public string? Notes { get; set; }
+    public short InteractionStatus { get; set; }
+    public string InteractionStatusName { get; set; } = string.Empty;
 }
 

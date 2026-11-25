@@ -59,6 +59,18 @@ public sealed class PropertyOfferController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<OfferResponse>>.Ok(result));
     }
 
+    [HttpGet("seller/my")]
+    [Authorize(Roles = "SEL")]
+    public async Task<IActionResult> GetSellerOffers(CancellationToken cancellationToken)
+    {
+        var sellerId = GetUserId();
+        if (sellerId is null)
+            return Unauthorized();
+
+        var result = await _offerService.GetSellerOffersAsync(sellerId.Value, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<OfferResponse>>.Ok(result));
+    }
+
     [HttpGet("property/{propertyId:guid}")]
     public async Task<IActionResult> GetPropertyOffers(
         Guid propertyId,
@@ -123,7 +135,11 @@ public sealed class PropertyOfferController : ControllerBase
         try
         {
             var result = await _offerService.AcceptOfferAsync(offerId, request, userId.Value, cancellationToken);
-            return Ok(ApiResponse<OfferResponse>.Ok(result, "Offer accepted successfully. Deal advanced to transaction stage."));
+            return Ok(ApiResponse<OfferResponse>.Ok(result, "Final offer accepted. Property marked as sold."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
         }
         catch (NotFoundException ex)
         {

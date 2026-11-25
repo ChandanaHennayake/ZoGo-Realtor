@@ -31,6 +31,10 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
+    public DbSet<Agreement> Agreements => Set<Agreement>();
+
+    public DbSet<UserAgreementAcceptance> UserAgreementAcceptances => Set<UserAgreementAcceptance>();
+
     // =========================================================
     // Property
     // =========================================================

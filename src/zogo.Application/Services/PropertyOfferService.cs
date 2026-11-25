@@ -133,21 +133,56 @@ public sealed class PropertyOfferService : IPropertyOfferService
         if (offer == null || offer.DeletedAt.HasValue)
             throw new NotFoundException("PropertyOffer", offerId);
 
+        var property = await _propertyRepository.GetByIdAsync(offer.PropertyId, cancellationToken);
+        if (property != null && property.OwnerUserId != userId)
+            throw new UnauthorizedAccessException("Only the registered seller of this property can select the winning buyer.");
+
         offer.Accept(request?.SellerNotes);
         await _offerRepository.UpdateAsync(offer, cancellationToken);
 
-        // Update interaction to OfferAccepted (7)
+        // Complete the winning buyer interaction and mark property Sold
         var interaction = await _interactionRepository.GetAsync(offer.BuyerId, offer.PropertyId, cancellationToken);
         if (interaction != null)
         {
-            interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferAccepted);
+            interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.Sold);
+        }
+
+        if (property != null && property.Status != 5)
+        {
+            property.MarkSold(userId);
+        }
+
+        // Automatically reject other active competing offers for this property
+        var competingOffers = await _offerRepository.GetActiveOffersByPropertyIdAsync(offer.PropertyId, cancellationToken);
+        foreach (var competingOffer in competingOffers)
+        {
+            if (competingOffer.Id == offer.Id)
+                continue;
+
+            competingOffer.Reject("Seller selected another buyer for this property.");
+            await _offerRepository.UpdateAsync(competingOffer, cancellationToken);
+
+            var competingInteraction = await _interactionRepository.GetAsync(competingOffer.BuyerId, competingOffer.PropertyId, cancellationToken);
+            if (competingInteraction != null)
+            {
+                competingInteraction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferRejected);
+            }
+
+            var competingNotif = UserNotification.Create(
+                competingOffer.BuyerId,
+                "OFFER_REJECTED",
+                "Offer Not Selected",
+                $"Another buyer's final offer was selected for \"{(property?.Title ?? "this property")}\".",
+                competingOffer.Id.ToString(),
+                "Offer");
+            await _notificationRepository.AddAsync(competingNotif, cancellationToken);
         }
 
         var acceptNotif = UserNotification.Create(
             offer.BuyerId,
             "OFFER_ACCEPTED",
             "Offer Accepted! 🎉",
-            $"Congratulations! Your offer of LKR {offer.OfferAmount:N0} has been accepted. Proceed to closing & deed verification.",
+            $"Congratulations! Your final offer of LKR {offer.OfferAmount:N0} for \"{(property?.Title ?? "Property Listing")}\" was accepted by the seller and the sale is complete.",
             offer.Id.ToString(),
             "Offer");
         await _notificationRepository.AddAsync(acceptNotif, cancellationToken);
@@ -220,6 +255,13 @@ public sealed class PropertyOfferService : IPropertyOfferService
         CancellationToken cancellationToken = default)
     {
         return await _offerRepository.GetOffersByBuyerIdAsync(buyerId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OfferResponse>> GetSellerOffersAsync(
+        Guid sellerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _offerRepository.GetOffersBySellerIdAsync(sellerId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<OfferResponse>> GetPropertyOffersAsync(

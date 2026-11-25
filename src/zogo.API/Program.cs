@@ -12,6 +12,14 @@ using zogo.Infrastructure.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Bind to Render-injected PORT if ASPNETCORE_URLS is not explicitly set
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(renderPort) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{renderPort}");
+}
+
 // ------------------------------------------------------------
 // Serilog
 // ------------------------------------------------------------
@@ -132,7 +140,8 @@ var app = builder.Build();
 // ------------------------------------------------------------
 // Swagger
 // ------------------------------------------------------------
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() ||
+    string.Equals(Environment.GetEnvironmentVariable("ENABLE_SWAGGER"), "true", StringComparison.OrdinalIgnoreCase))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
@@ -153,6 +162,7 @@ app.UseAuthorization();
 // Controllers
 // ------------------------------------------------------------
 app.MapControllers();
+app.MapGet("/", () => Results.Ok(new { success = true, service = "ZoGo Realtor API", status = "Healthy" }));
 app.MapGet("/api/v1/health", () => Results.Ok(new { success = true, data = new { status = "Healthy" } }));
 
 using (var scope = app.Services.CreateScope())

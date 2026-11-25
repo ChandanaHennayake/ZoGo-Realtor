@@ -1,4 +1,4 @@
-﻿using zogo.Application.Constants;
+using zogo.Application.Constants;
 using zogo.Application.DTOs.Seller;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
@@ -10,20 +10,24 @@ public sealed class SellerService : ISellerService
 {
     private readonly IUserRepository _userRepository;
     private readonly IRoleRepository _roleRepository;
+    private readonly IAgreementRepository _agreementRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public SellerService(
         IUserRepository userRepository,
         IRoleRepository roleRepository,
+        IAgreementRepository agreementRepository,
         IUnitOfWork unitOfWork)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
+        _agreementRepository = agreementRepository;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<SellerActivationResponse> ActivateSellerAsync(
         Guid userId,
+        ActivateSellerRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         // 1. Find Seller role
@@ -70,6 +74,26 @@ public sealed class SellerService : ISellerService
                 SellerActivated = true,
                 Message = "Seller account is already active."
             };
+        }
+
+        if (request is null || !request.AcceptSellerAgreement)
+        {
+            throw new ArgumentException("You must read and accept the Seller Agreement before activating your seller account.");
+        }
+
+        var sellerAgreement = request.AgreementId.HasValue && request.AgreementId.Value != Guid.Empty
+            ? await _agreementRepository.GetByIdAsync(request.AgreementId.Value, cancellationToken)
+            : null;
+        sellerAgreement ??= await _agreementRepository.GetActiveByTypeAsync("SELLER", cancellationToken);
+
+        if (sellerAgreement is not null)
+        {
+            var acceptance = UserAgreementAcceptance.Create(
+                user.Id,
+                sellerAgreement.Id,
+                sellerAgreement.Type,
+                sellerAgreement.Version);
+            await _agreementRepository.AddAcceptanceAsync(acceptance, cancellationToken);
         }
 
         // 4. Create Seller role

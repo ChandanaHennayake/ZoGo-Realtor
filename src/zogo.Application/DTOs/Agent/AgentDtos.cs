@@ -116,6 +116,19 @@ public class MarkVisitRequestedRequest
     public string? Notes { get; set; }
 }
 
+public class MarkDocumentsRequestedRequest
+{
+    public Guid BuyerId { get; set; }
+    public string? Notes { get; set; }
+}
+
+public class MarkFinalOfferRequest
+{
+    public Guid BuyerId { get; set; }
+    public decimal OfferAmount { get; set; }
+    public string? Notes { get; set; }
+}
+
 public class AgentTerritoryPropertyResponse
 {
     public Guid PropertyId { get; set; }

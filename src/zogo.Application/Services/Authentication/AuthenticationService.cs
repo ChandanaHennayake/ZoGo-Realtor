@@ -1,4 +1,4 @@
-﻿using zogo.Application.DTOs.Authentication;
+using zogo.Application.DTOs.Authentication;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
 using zogo.Domain.Entities.Identity;
@@ -11,6 +11,7 @@ public sealed class AuthenticationService : IAuthenticationService
 
     private readonly IUserRepository _userRepository;
     private readonly IRoleRepository _roleRepository;
+    private readonly IAgreementRepository _agreementRepository;
     private readonly IPasswordService _passwordService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IGoogleAuthenticationService _googleAuthenticationService;
@@ -20,6 +21,7 @@ public sealed class AuthenticationService : IAuthenticationService
     public AuthenticationService(
         IUserRepository userRepository,
         IRoleRepository roleRepository,
+        IAgreementRepository agreementRepository,
         IPasswordService passwordService,
         IUnitOfWork unitOfWork,
         IGoogleAuthenticationService googleAuthenticationService,
@@ -28,6 +30,7 @@ public sealed class AuthenticationService : IAuthenticationService
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
+        _agreementRepository = agreementRepository;
         _passwordService = passwordService;
         _unitOfWork = unitOfWork;
         _googleAuthenticationService = googleAuthenticationService;
@@ -40,6 +43,11 @@ public sealed class AuthenticationService : IAuthenticationService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        if (!request.AcceptBuyerAgreement)
+        {
+            throw new ArgumentException("You must read and accept the Buyer Agreement to create an account.");
+        }
 
         var email = request.Email
             .Trim()
@@ -104,7 +112,23 @@ public sealed class AuthenticationService : IAuthenticationService
             user,
             cancellationToken);
 
-        // 8. Save
+        // 8. Record Buyer Agreement acceptance
+        var buyerAgreement = request.AgreementId.HasValue && request.AgreementId.Value != Guid.Empty
+            ? await _agreementRepository.GetByIdAsync(request.AgreementId.Value, cancellationToken)
+            : null;
+        buyerAgreement ??= await _agreementRepository.GetActiveByTypeAsync("BUYER", cancellationToken);
+
+        if (buyerAgreement is not null)
+        {
+            var acceptance = UserAgreementAcceptance.Create(
+                user.Id,
+                buyerAgreement.Id,
+                buyerAgreement.Type,
+                buyerAgreement.Version);
+            await _agreementRepository.AddAcceptanceAsync(acceptance, cancellationToken);
+        }
+
+        // 9. Save
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);
 
