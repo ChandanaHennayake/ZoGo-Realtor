@@ -218,6 +218,7 @@ public sealed class PropertyService : IPropertyService
 
             Status = property.Status,
             StatusName = ResolveStatusName(property.Status),
+            ViewCount = property.ViewCount,
 
             PublishedAt = property.PublishedAt,
             SoldAt = property.SoldAt,
@@ -252,53 +253,89 @@ public sealed class PropertyService : IPropertyService
         var notesDict = await _notificationRepository.GetLatestNotesForReferencesAsync(propertyIds, cancellationToken);
         var docRequestsDict = await _propertyRepository.GetDocumentRequestsByOwnerUserIdAsync(userId, cancellationToken);
         var finalOffersDict = await _propertyRepository.GetFinalOffersByOwnerUserIdAsync(userId, cancellationToken);
+        var filledSummaries = await _propertyRepository.GetFilledSummariesByOwnerUserIdAsync(userId, cancellationToken);
+        var cityNames = await _propertyRepository.GetCityNamesByIdsAsync(properties.Select(p => p.CityId), cancellationToken);
 
         return properties
-            .Select(property => new GetPropertyResponse
+            .Select(property =>
             {
-                PropertyId = property.Id,
-                ReferenceNo = property.ReferenceNo,
-                OwnerUserId = property.OwnerUserId,
+                filledSummaries.TryGetValue(property.Id, out var summary);
+                var mediaCount = summary?.MediaCount ?? 0;
+                var featureCount = summary?.FeatureCount ?? 0;
+                var amenityCount = summary?.AmenityCount ?? 0;
+                var documentCount = summary?.DocumentCount ?? 0;
+                var hasFinancials = summary?.HasFinancials ?? false;
+                var hasLegalDetails = summary?.HasLegalDetails ?? false;
+                var hasApartmentDetails = summary?.HasApartmentDetails ?? false;
 
-                PropertyTypeId = property.PropertyTypeId,
-                ListingTypeId = property.ListingTypeId,
+                var filledCount = 1 // Basic details are always filled on creation
+                    + (featureCount > 0 || hasApartmentDetails ? 1 : 0)
+                    + (amenityCount > 0 ? 1 : 0)
+                    + (hasFinancials ? 1 : 0)
+                    + (hasLegalDetails ? 1 : 0)
+                    + (documentCount > 0 ? 1 : 0)
+                    + (mediaCount > 0 ? 1 : 0);
 
-                Title = property.Title,
-                Description = property.Description,
+                return new GetPropertyResponse
+                {
+                    PropertyId = property.Id,
+                    ReferenceNo = property.ReferenceNo,
+                    OwnerUserId = property.OwnerUserId,
 
-                ProvinceId = property.ProvinceId,
-                DistrictId = property.DistrictId,
-                DivisionalSecretariatId = property.DivisionalSecretariatId,
-                GnDivisionId = property.GnDivisionId,
-                CityId = property.CityId,
+                    PropertyTypeId = property.PropertyTypeId,
+                    ListingTypeId = property.ListingTypeId,
 
-                AddressLine1 = property.AddressLine1,
-                AddressLine2 = property.AddressLine2,
-                PostalCode = property.PostalCode,
+                    Title = property.Title,
+                    Description = property.Description,
 
-                Latitude = property.Latitude,
-                Longitude = property.Longitude,
+                    ProvinceId = property.ProvinceId,
+                    DistrictId = property.DistrictId,
+                    DivisionalSecretariatId = property.DivisionalSecretariatId,
+                    GnDivisionId = property.GnDivisionId,
+                    CityId = property.CityId,
+                    City = cityNames.TryGetValue(property.CityId, out var cityName) ? cityName : null,
 
-                AskingPrice = property.AskingPrice,
-                IsNegotiable = property.IsNegotiable,
+                    AddressLine1 = property.AddressLine1,
+                    AddressLine2 = property.AddressLine2,
+                    PostalCode = property.PostalCode,
 
-                Status = property.Status,
-                StatusName = ResolveStatusName(property.Status),
+                    Latitude = property.Latitude,
+                    Longitude = property.Longitude,
 
-                PublishedAt = property.PublishedAt,
-                SoldAt = property.SoldAt,
+                    AskingPrice = property.AskingPrice,
+                    IsNegotiable = property.IsNegotiable,
 
-                CreatedBy = property.CreatedBy,
-                CreatedAt = property.CreatedAt,
+                    Status = property.Status,
+                    StatusName = ResolveStatusName(property.Status),
+                    ViewCount = property.ViewCount,
 
-                UpdatedBy = property.UpdatedBy,
-                UpdatedAt = property.UpdatedAt,
+                    MediaCount = mediaCount,
+                    FeatureCount = featureCount,
+                    AmenityCount = amenityCount,
+                    DocumentCount = documentCount,
+                    HasFinancials = hasFinancials,
+                    HasLegalDetails = hasLegalDetails,
+                    HasApartmentDetails = hasApartmentDetails,
+                    FilledSectionsCount = filledCount,
+                    TotalSectionsCount = 7,
 
-                AdminNotes = property.Status == 9 && notesDict.TryGetValue(property.Id.ToString(), out var note) ? note : null,
-                RejectionReason = property.Status == 10 && notesDict.TryGetValue(property.Id.ToString(), out var rej) ? rej : null,
-                DocumentRequests = docRequestsDict.TryGetValue(property.Id, out var docReqs) ? docReqs : [],
-                FinalOffers = finalOffersDict.TryGetValue(property.Id, out var finalOffers) ? finalOffers : []
+                    PublishedAt = property.PublishedAt,
+                    SoldAt = property.SoldAt,
+
+                    CreatedBy = property.CreatedBy,
+                    CreatedAt = property.CreatedAt,
+
+                    UpdatedBy = property.UpdatedBy,
+                    UpdatedAt = property.UpdatedAt,
+
+                    AdminNotes = property.Status == 9 && notesDict.TryGetValue(property.Id.ToString(), out var note) ? note : null,
+                    RejectionReason = property.Status == 10 && notesDict.TryGetValue(property.Id.ToString(), out var rej) ? rej : null,
+                    DocumentRequests = docRequestsDict.TryGetValue(property.Id, out var docReqs) ? docReqs : [],
+                    FinalOffers = finalOffersDict.TryGetValue(property.Id, out var finalOffers) ? finalOffers : []
+                };
             })
+            .OrderByDescending(r => r.FilledSectionsCount)
+            .ThenByDescending(r => r.UpdatedAt ?? r.CreatedAt)
             .ToList();
     }
 
@@ -442,6 +479,28 @@ public sealed class PropertyService : IPropertyService
             request.IsNegotiable,
             userId);
 
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(
+        Guid userId,
+        Guid propertyId,
+        CancellationToken cancellationToken = default)
+    {
+        var property = await _propertyRepository.GetByIdAsync(
+            propertyId,
+            cancellationToken);
+
+        if (property is null || property.DeletedAt.HasValue)
+            return false;
+
+        if (property.OwnerUserId != userId)
+            throw new UnauthorizedAccessException(
+                "You are not authorized to remove this property.");
+
+        property.SoftDelete(userId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;

@@ -33,4 +33,23 @@ public interface IPropertyRepository
     Task<List<OfferResponse>> GetFinalOffersByPropertyIdAsync(
         Guid propertyId,
         CancellationToken cancellationToken = default);
+
+    Task<Dictionary<Guid, PropertyFilledSummary>> GetFilledSummariesByOwnerUserIdAsync(
+        Guid ownerUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<Dictionary<int, string>> GetCityNamesByIdsAsync(
+        IEnumerable<int> cityIds,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class PropertyFilledSummary
+{
+    public int MediaCount { get; set; }
+    public int FeatureCount { get; set; }
+    public int AmenityCount { get; set; }
+    public int DocumentCount { get; set; }
+    public bool HasFinancials { get; set; }
+    public bool HasLegalDetails { get; set; }
+    public bool HasApartmentDetails { get; set; }
 }

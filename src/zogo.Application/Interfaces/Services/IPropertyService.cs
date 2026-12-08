@@ -30,5 +30,10 @@ public interface IPropertyService
     UpdatePropertyRequest request,
     CancellationToken cancellationToken = default);
 
+    Task<bool> DeleteAsync(
+        Guid userId,
+        Guid propertyId,
+        CancellationToken cancellationToken = default);
+
     Task<string> GetNextReferenceNoAsync(CancellationToken cancellationToken = default);
 }

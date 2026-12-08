@@ -220,4 +220,99 @@ public sealed class PropertyRepository : IPropertyRepository
 
         return result;
     }
+
+    public async Task<Dictionary<Guid, PropertyFilledSummary>> GetFilledSummariesByOwnerUserIdAsync(
+        Guid ownerUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var propertyIds = await _context.Properties
+            .AsNoTracking()
+            .Where(p => p.OwnerUserId == ownerUserId && p.DeletedAt == null)
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+        if (propertyIds.Count == 0)
+            return new Dictionary<Guid, PropertyFilledSummary>();
+
+        var mediaCounts = await _context.PropertyMedia
+            .AsNoTracking()
+            .Where(m => propertyIds.Contains(m.PropertyId))
+            .GroupBy(m => m.PropertyId)
+            .Select(g => new { PropertyId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PropertyId, x => x.Count, cancellationToken);
+
+        var featureCounts = await _context.PropertyFeatures
+            .AsNoTracking()
+            .Where(f => propertyIds.Contains(f.PropertyId))
+            .GroupBy(f => f.PropertyId)
+            .Select(g => new { PropertyId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PropertyId, x => x.Count, cancellationToken);
+
+        var amenityCounts = await _context.PropertyAmenities
+            .AsNoTracking()
+            .Where(a => propertyIds.Contains(a.PropertyId))
+            .GroupBy(a => a.PropertyId)
+            .Select(g => new { PropertyId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PropertyId, x => x.Count, cancellationToken);
+
+        var documentCounts = await _context.PropertyDocuments
+            .AsNoTracking()
+            .Where(d => propertyIds.Contains(d.PropertyId))
+            .GroupBy(d => d.PropertyId)
+            .Select(g => new { PropertyId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PropertyId, x => x.Count, cancellationToken);
+
+        var financialsIds = await _context.PropertyFinancials
+            .AsNoTracking()
+            .Where(f => propertyIds.Contains(f.PropertyId))
+            .Select(f => f.PropertyId)
+            .ToListAsync(cancellationToken);
+
+        var legalIds = await _context.PropertyLegalDetails
+            .AsNoTracking()
+            .Where(l => propertyIds.Contains(l.PropertyId))
+            .Select(l => l.PropertyId)
+            .ToListAsync(cancellationToken);
+
+        var apartmentIds = await _context.ApartmentDetails
+            .AsNoTracking()
+            .Where(a => propertyIds.Contains(a.PropertyId))
+            .Select(a => a.PropertyId)
+            .ToListAsync(cancellationToken);
+
+        var financialsSet = financialsIds.ToHashSet();
+        var legalSet = legalIds.ToHashSet();
+        var apartmentSet = apartmentIds.ToHashSet();
+
+        var summaries = new Dictionary<Guid, PropertyFilledSummary>(propertyIds.Count);
+        foreach (var id in propertyIds)
+        {
+            summaries[id] = new PropertyFilledSummary
+            {
+                MediaCount = mediaCounts.GetValueOrDefault(id),
+                FeatureCount = featureCounts.GetValueOrDefault(id),
+                AmenityCount = amenityCounts.GetValueOrDefault(id),
+                DocumentCount = documentCounts.GetValueOrDefault(id),
+                HasFinancials = financialsSet.Contains(id),
+                HasLegalDetails = legalSet.Contains(id),
+                HasApartmentDetails = apartmentSet.Contains(id)
+            };
+        }
+
+        return summaries;
+    }
+
+    public async Task<Dictionary<int, string>> GetCityNamesByIdsAsync(
+        IEnumerable<int> cityIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = cityIds.Distinct().Where(id => id > 0).ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, string>();
+
+        return await _context.Cities
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+    }
 }

@@ -46,6 +46,8 @@ public class Property
 
     public short Status { get; private set; }
 
+    public int ViewCount { get; private set; }
+
     public DateTime? PublishedAt { get; private set; }
 
     public DateTime? SoldAt { get; private set; }

@@ -35,6 +35,17 @@ public sealed class GetPropertyResponse
 
     public short Status { get; set; }
     public string? StatusName { get; set; }
+    public int ViewCount { get; set; }
+
+    public int MediaCount { get; set; }
+    public int FeatureCount { get; set; }
+    public int AmenityCount { get; set; }
+    public int DocumentCount { get; set; }
+    public bool HasFinancials { get; set; }
+    public bool HasLegalDetails { get; set; }
+    public bool HasApartmentDetails { get; set; }
+    public int FilledSectionsCount { get; set; }
+    public int TotalSectionsCount { get; set; } = 7;
 
     public DateTime? PublishedAt { get; set; }
     public DateTime? SoldAt { get; set; }

@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using zogo.Application.DTOs.Properties;
@@ -153,6 +153,38 @@ public sealed class PropertyController : ControllerBase
             return NotFound();
 
         return Ok(new { message = "Property submitted for approval successfully" });
+    }
+
+    [HttpDelete("{propertyId:guid}")]
+    public async Task<IActionResult> Delete(
+        Guid propertyId,
+        CancellationToken cancellationToken)
+    {
+        var userIdClaim =
+            User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+
+        if (!Guid.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var deleted = await _propertyService.DeleteAsync(
+                userId,
+                propertyId,
+                cancellationToken);
+
+            if (!deleted)
+                return NotFound();
+
+            return Ok(new { message = "Property removed successfully" });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
     [HttpPut("{propertyId:guid}")]

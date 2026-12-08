@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using zogo.Domain.Entities.Master;
 
@@ -95,6 +95,11 @@ public sealed class PropertyConfiguration
         builder.Property(x => x.Status)
             .HasColumnName("Status")
             .HasDefaultValue((short)1)
+            .IsRequired();
+
+        builder.Property(x => x.ViewCount)
+            .HasColumnName("ViewCount")
+            .HasDefaultValue(0)
             .IsRequired();
 
         builder.Property(x => x.PublishedAt)

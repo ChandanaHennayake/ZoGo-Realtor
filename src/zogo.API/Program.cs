@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 using Serilog;
@@ -168,6 +169,8 @@ app.MapGet("/api/v1/health", () => Results.Ok(new { success = true, data = new {
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<zogo.Infrastructure.Persistence.ApplicationDbContext>();
+    await dbContext.Database.ExecuteSqlRawAsync(
+        """ALTER TABLE "Properties" ADD COLUMN IF NOT EXISTS "ViewCount" integer NOT NULL DEFAULT 0;""");
     await zogo.Infrastructure.Persistence.MasterDataSeeder.SeedAsync(dbContext);
 }
 

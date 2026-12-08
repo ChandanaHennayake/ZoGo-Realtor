@@ -201,6 +201,15 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
             return null;
         }
 
+        if (!userId.HasValue || userId.Value != p.OwnerUserId)
+        {
+            await _context.Properties
+                .Where(x => x.Id == propertyId && x.DeletedAt == null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.ViewCount, x => x.ViewCount + 1),
+                    cancellationToken);
+        }
+
         var apt = await _context.ApartmentDetails
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.PropertyId == propertyId, cancellationToken);
