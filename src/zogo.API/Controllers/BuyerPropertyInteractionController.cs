@@ -88,6 +88,7 @@ public sealed class BuyerPropertyInteractionController : ControllerBase
     }
 
     [HttpPut("{propertyId:guid}/documents-request")]
+    [Authorize(Roles = "AGT,ADM,Admin")]
     public async Task<IActionResult> RequestDocuments(
         Guid propertyId,
         CancellationToken cancellationToken)

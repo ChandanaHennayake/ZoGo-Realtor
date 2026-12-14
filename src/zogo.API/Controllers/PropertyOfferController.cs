@@ -21,6 +21,7 @@ public sealed class PropertyOfferController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "AGT,ADM,Admin")]
     public async Task<IActionResult> SubmitOffer(
         [FromBody] CreateOfferRequest request,
         CancellationToken cancellationToken)

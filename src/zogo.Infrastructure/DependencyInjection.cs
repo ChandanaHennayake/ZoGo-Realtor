@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IPropertyTransactionRepository, PropertyTransactionRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
         services.AddScoped<ISystemConfigurationRepository, SystemConfigurationRepository>();
+        services.AddScoped<IAdminMasterRepository, AdminMasterRepository>();
 
         return services;
     }

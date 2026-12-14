@@ -37,6 +37,8 @@ public static class DependencyInjection
 
         services.AddScoped<IAdminAgentService, AdminAgentService>();
         services.AddScoped<IAdminPropertyService, AdminPropertyService>();
+        services.AddScoped<IAdminConfigurationService, AdminConfigurationService>();
+        services.AddScoped<IAdminMasterService, AdminMasterService>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddScoped<IAgentNotificationService, AgentNotificationService>();
         services.AddScoped<IPropertyVisitService, PropertyVisitService>();

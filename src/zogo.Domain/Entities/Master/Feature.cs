@@ -1,4 +1,4 @@
-﻿namespace zogo.Domain.Entities.Master;
+namespace zogo.Domain.Entities.Master;
 
 public class Feature
 {
@@ -77,4 +77,7 @@ public class Feature
         IsActive = isActive;
         DisplayOrder = displayOrder;
     }
+
+    public void Activate() => IsActive = true;
+    public void Deactivate() => IsActive = false;
 }

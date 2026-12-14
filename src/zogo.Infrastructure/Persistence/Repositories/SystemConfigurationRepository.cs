@@ -76,4 +76,64 @@ public class SystemConfigurationRepository : ISystemConfigurationRepository
     {
         return GenerateAndIncrementPropertyReferenceNoAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<SystemConfiguration>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.SystemConfigurations
+            .AsNoTracking()
+            .OrderBy(c => c.ConfigKey)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<SystemConfiguration?> GetByKeyAsync(string key, CancellationToken cancellationToken = default)
+    {
+        return await _context.SystemConfigurations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ConfigKey == key, cancellationToken);
+    }
+
+    public async Task<SystemConfiguration> UpsertAsync(
+        string key,
+        string value,
+        string? description,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.SystemConfigurations
+            .FirstOrDefaultAsync(c => c.ConfigKey == key, cancellationToken);
+
+        if (existing is null)
+        {
+            existing = new SystemConfiguration
+            {
+                ConfigKey = key,
+                ConfigValue = value,
+                Description = description,
+                UpdatedAt = DateTime.UtcNow
+            };
+            await _context.SystemConfigurations.AddAsync(existing, cancellationToken);
+        }
+        else
+        {
+            existing.ConfigValue = value;
+            if (description is not null)
+                existing.Description = description;
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return existing;
+    }
+
+    public async Task<bool> DeleteByKeyAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.SystemConfigurations
+            .FirstOrDefaultAsync(c => c.ConfigKey == key, cancellationToken);
+
+        if (existing is null)
+            return false;
+
+        _context.SystemConfigurations.Remove(existing);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }

@@ -10,17 +10,23 @@ public sealed class PropertyService : IPropertyService
     private const short DraftStatus = 1;
 
     private readonly IPropertyRepository _propertyRepository;
+    private readonly IPropertyDocumentRepository _propertyDocumentRepository;
+    private readonly ICommonRepository _commonRepository;
     private readonly IUserNotificationRepository _notificationRepository;
     private readonly ISystemConfigurationRepository _systemConfigurationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyService(
         IPropertyRepository propertyRepository,
+        IPropertyDocumentRepository propertyDocumentRepository,
+        ICommonRepository commonRepository,
         IUserNotificationRepository notificationRepository,
         ISystemConfigurationRepository systemConfigurationRepository,
         IUnitOfWork unitOfWork)
     {
         _propertyRepository = propertyRepository;
+        _propertyDocumentRepository = propertyDocumentRepository;
+        _commonRepository = commonRepository;
         _notificationRepository = notificationRepository;
         _systemConfigurationRepository = systemConfigurationRepository;
         _unitOfWork = unitOfWork;
@@ -380,6 +386,25 @@ public sealed class PropertyService : IPropertyService
         if (property.Status != 1 && property.Status != 9)
             throw new InvalidOperationException(
                 "Only draft or change-requested properties can be submitted for review.");
+
+        // Mandatory Deed verification on property submission
+        var uploadedDocs = await _propertyDocumentRepository.GetByPropertyIdAsync(propertyId, cancellationToken);
+        if (uploadedDocs.Count == 0)
+            throw new InvalidOperationException(
+                "A Title Deed document is mandatory before submitting this property for approval.");
+
+        var docTypes = await _commonRepository.GetDocumentTypesAsync(cancellationToken);
+        var deedTypeIds = docTypes
+            .Where(dt =>
+                dt.Code.Contains("DEED", StringComparison.OrdinalIgnoreCase) ||
+                dt.Name.Contains("DEED", StringComparison.OrdinalIgnoreCase) ||
+                dt.Code.Contains("TITLE", StringComparison.OrdinalIgnoreCase))
+            .Select(dt => dt.Id)
+            .ToHashSet();
+
+        if (deedTypeIds.Count > 0 && !uploadedDocs.Any(d => deedTypeIds.Contains(d.DocumentTypeId)))
+            throw new InvalidOperationException(
+                "A Title Deed document is mandatory before submitting this property for approval.");
 
         // Status 4 = PENDING_APPROVAL
         property.ChangeStatus(4, userId);

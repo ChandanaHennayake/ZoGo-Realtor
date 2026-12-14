@@ -144,15 +144,26 @@ public sealed class PropertyController : ControllerBase
             return Unauthorized();
         }
 
-        var submitted = await _propertyService.SubmitAsync(
-            userId,
-            propertyId,
-            cancellationToken);
+        try
+        {
+            var submitted = await _propertyService.SubmitAsync(
+                userId,
+                propertyId,
+                cancellationToken);
 
-        if (!submitted)
-            return NotFound();
+            if (!submitted)
+                return NotFound();
 
-        return Ok(new { message = "Property submitted for approval successfully" });
+            return Ok(new { message = "Property submitted for approval successfully" });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpDelete("{propertyId:guid}")]
