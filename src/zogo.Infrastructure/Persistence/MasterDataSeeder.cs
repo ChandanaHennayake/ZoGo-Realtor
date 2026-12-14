@@ -114,46 +114,12 @@ public static class MasterDataSeeder
             }
 
             // Seed default Admin user
-            var adminEmail = "admin@zogo.com";
-            if (!await context.Users.AnyAsync(u => u.Email == adminEmail))
+            await SeedLocalUserAsync(context, "ZoGo", "Admin", "admin@zogo.com", "0770000001", "Admin@12345", "ADM");
+
+            // Seed default Agent user (with AgentProfile & Districts)
+            var agentUser = await SeedLocalUserAsync(context, "ZoGo", "Agent", "agent@zogo.com", "0770000002", "Agent@12345", "AGT");
+            if (agentUser is not null && !await context.AgentProfiles.AnyAsync(a => a.UserId == agentUser.Id))
             {
-                var adminUser = User.Create("ZoGo", "Admin", adminEmail, "0770000001");
-                adminUser.MarkEmailAsVerified();
-                adminUser.MarkPhoneAsVerified();
-                var adminPwdHash = BCrypt.Net.BCrypt.HashPassword("Admin@12345", 12);
-                var authProvider = UserAuthenticationProvider.CreateLocal(adminUser.Id, adminEmail, adminPwdHash);
-                adminUser.AddAuthenticationProvider(authProvider);
-
-                var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Code == "ADM");
-                if (adminRole is not null)
-                {
-                    adminUser.AddRole(UserRole.Create(adminUser.Id, adminRole.Id, null));
-                }
-
-                await context.Users.AddAsync(adminUser);
-                await context.SaveChangesAsync();
-            }
-
-            // Seed default Agent user
-            var agentEmail = "agent@zogo.com";
-            if (!await context.Users.AnyAsync(u => u.Email == agentEmail))
-            {
-                var agentUser = User.Create("ZoGo", "Agent", agentEmail, "0770000002");
-                agentUser.MarkEmailAsVerified();
-                agentUser.MarkPhoneAsVerified();
-                var agentPwdHash = BCrypt.Net.BCrypt.HashPassword("Agent@12345", 12);
-                var authProvider = UserAuthenticationProvider.CreateLocal(agentUser.Id, agentEmail, agentPwdHash);
-                agentUser.AddAuthenticationProvider(authProvider);
-
-                var agentRole = await context.Roles.FirstOrDefaultAsync(r => r.Code == "AGT");
-                if (agentRole is not null)
-                {
-                    agentUser.AddRole(UserRole.Create(agentUser.Id, agentRole.Id, null));
-                }
-
-                await context.Users.AddAsync(agentUser);
-                await context.SaveChangesAsync();
-
                 var agentProfile = zogo.Domain.Entities.Agent.AgentProfile.Create(agentUser.Id, 1, true);
                 await context.AgentProfiles.AddAsync(agentProfile);
                 await context.AgentDistricts.AddRangeAsync(new[]
@@ -163,6 +129,14 @@ public static class MasterDataSeeder
                 });
                 await context.SaveChangesAsync();
             }
+
+            // Seed 2 Seller test accounts
+            await SeedLocalUserAsync(context, "Kamal", "Seller", "seller1@zogo.com", "0770000003", "Seller@12345", "SEL");
+            await SeedLocalUserAsync(context, "Nimal", "Seller", "seller2@zogo.com", "0770000004", "Seller@12345", "SEL");
+
+            // Seed 2 Buyer test accounts
+            await SeedLocalUserAsync(context, "Amal", "Buyer", "buyer1@zogo.com", "0770000005", "Buyer@12345", "BYR");
+            await SeedLocalUserAsync(context, "Sunil", "Buyer", "buyer2@zogo.com", "0770000006", "Buyer@12345", "BYR");
 
             // Ensure SystemConfigurations table exists and has initial reference sequence
             await context.Database.ExecuteSqlRawAsync(@"
@@ -248,5 +222,39 @@ public static class MasterDataSeeder
         {
             Console.WriteLine($"[MasterDataSeeder] Error during seeding: {ex.Message}");
         }
+    }
+
+    private static async Task<User?> SeedLocalUserAsync(
+        ApplicationDbContext context,
+        string firstName,
+        string lastName,
+        string email,
+        string phoneNumber,
+        string password,
+        string roleCode)
+    {
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        if (user == null)
+        {
+            user = User.Create(firstName, lastName, email, phoneNumber);
+            user.MarkEmailAsVerified();
+            user.MarkPhoneAsVerified();
+
+            var pwdHash = BCrypt.Net.BCrypt.HashPassword(password, 12);
+            var authProvider = UserAuthenticationProvider.CreateLocal(user.Id, email, pwdHash);
+            user.AddAuthenticationProvider(authProvider);
+
+            var role = await context.Roles.FirstOrDefaultAsync(r => r.Code == roleCode);
+            if (role != null)
+            {
+                user.AddRole(UserRole.Create(user.Id, role.Id, null));
+            }
+
+            await context.Users.AddAsync(user);
+            await context.SaveChangesAsync();
+            Console.WriteLine($"[MasterDataSeeder] Seeded {roleCode} user ({email}).");
+        }
+
+        return user;
     }
 }

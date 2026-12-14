@@ -136,4 +136,55 @@ public class SystemConfigurationRepository : ISystemConfigurationRepository
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task ResetTestDataAsync(CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        // Clear all transactional property, offer, visit, notification, and user records
+        await _context.Database.ExecuteSqlRawAsync("""
+            TRUNCATE TABLE
+                "PropertyTransactions",
+                "PropertyOffers",
+                "PropertyVisits",
+                "BuyerPropertyInteractions",
+                "PropertyInterests",
+                "Favorites",
+                "PropertyDocuments",
+                "PropertyMedia",
+                "PropertyFeatures",
+                "PropertyAmenities",
+                "PropertyFinancials",
+                "PropertyLegalDetails",
+                "ApartmentDetails",
+                "Properties",
+                "UserNotifications",
+                "AgentNotifications",
+                "DeviceTokens",
+                "PasswordResets",
+                "RefreshTokens",
+                "UserAgreementAcceptances",
+                "AgentDistricts",
+                "AgentProfiles",
+                "UserRoles",
+                "UserAuthenticationProviders",
+                "Users"
+            RESTART IDENTITY CASCADE;
+            """, cancellationToken);
+
+        var todayStr = DateTime.UtcNow.ToString("yyyyMMdd");
+        var seqConfig = await _context.SystemConfigurations
+            .FirstOrDefaultAsync(c => c.ConfigKey == "PROPERTY_REFERENCE_SEQUENCE", cancellationToken);
+        if (seqConfig is not null)
+        {
+            seqConfig.ConfigValue = $"{todayStr}:0";
+            seqConfig.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        // Re-seed clean sample accounts (1 Admin, 1 Agent, 2 Sellers, 2 Buyers)
+        await MasterDataSeeder.SeedAsync(_context);
+    }
 }

@@ -86,4 +86,7 @@ public sealed class AdminConfigurationService : IAdminConfigurationService
         if (!deleted)
             throw new NotFoundException("SystemConfiguration", trimmed);
     }
+
+    public Task ResetTestDataAsync(CancellationToken cancellationToken = default) =>
+        _repository.ResetTestDataAsync(cancellationToken);
 }

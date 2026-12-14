@@ -12,4 +12,5 @@ public interface ISystemConfigurationRepository
     Task<SystemConfiguration?> GetByKeyAsync(string key, CancellationToken cancellationToken = default);
     Task<SystemConfiguration> UpsertAsync(string key, string value, string? description, CancellationToken cancellationToken = default);
     Task<bool> DeleteByKeyAsync(string key, CancellationToken cancellationToken = default);
+    Task ResetTestDataAsync(CancellationToken cancellationToken = default);
 }

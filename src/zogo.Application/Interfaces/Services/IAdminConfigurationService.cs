@@ -8,4 +8,5 @@ public interface IAdminConfigurationService
     Task<SystemConfigResponse> GetByKeyAsync(string key, CancellationToken cancellationToken = default);
     Task<SystemConfigResponse> UpsertAsync(string key, UpsertSystemConfigRequest request, CancellationToken cancellationToken = default);
     Task DeleteByKeyAsync(string key, CancellationToken cancellationToken = default);
+    Task ResetTestDataAsync(CancellationToken cancellationToken = default);
 }

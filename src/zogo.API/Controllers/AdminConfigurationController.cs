@@ -82,4 +82,11 @@ public sealed class AdminConfigurationController : ControllerBase
             return Conflict(ApiResponse.Fail(ex.Message));
         }
     }
+
+    [HttpPost("reset-test-data")]
+    public async Task<IActionResult> ResetTestData(CancellationToken cancellationToken)
+    {
+        await _configurationService.ResetTestDataAsync(cancellationToken);
+        return Ok(ApiResponse<string>.Ok("All properties and user accounts reset. Clean sample accounts seeded."));
+    }
 }
