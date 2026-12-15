@@ -9,15 +9,18 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
 {
     private readonly IPropertyRepository _propertyRepository;
     private readonly IPropertyLegalDetailsRepository _legalDetailsRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyLegalDetailsService(
         IPropertyRepository propertyRepository,
         IPropertyLegalDetailsRepository legalDetailsRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyRepository = propertyRepository;
         _legalDetailsRepository = legalDetailsRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -53,6 +56,7 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
                 request.VerifiedBy,
                 request.VerifiedAt);
 
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Details", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return MapToResponse(existing);
         }
@@ -72,6 +76,7 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             legalDetails,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Details", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(legalDetails);
@@ -139,6 +144,7 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             request.VerifiedBy,
             request.VerifiedAt);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Details", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(legalDetails);

@@ -31,11 +31,31 @@ public sealed class AdminPropertyService : IAdminPropertyService
         var page = pageNumber < 1 ? 1 : pageNumber;
         var size = pageSize < 1 ? 20 : pageSize;
 
-        return await _adminPropertyRepository.GetPropertiesByStatusAsync(
+        var items = await _adminPropertyRepository.GetPropertiesByStatusAsync(
             status,
             page,
             size,
             cancellationToken);
+
+        var pendingIds = items
+            .Where(i => i.Status == 3 || i.Status == 4)
+            .Select(i => i.PropertyId.ToString())
+            .ToList();
+
+        if (pendingIds.Count > 0)
+        {
+            var notes = await _notificationRepository.GetLatestReapprovalNotesForReferencesAsync(pendingIds, cancellationToken);
+            foreach (var item in items)
+            {
+                if ((item.Status == 3 || item.Status == 4) &&
+                    notes.TryGetValue(item.PropertyId.ToString(), out var updatedParts))
+                {
+                    item.UpdatedParts = updatedParts;
+                }
+            }
+        }
+
+        return items;
     }
 
     public async Task<AdminPropertyReviewDetailsResponse?> GetPropertyReviewDetailsAsync(
@@ -45,9 +65,23 @@ public sealed class AdminPropertyService : IAdminPropertyService
         if (propertyId == Guid.Empty)
             throw new ArgumentException("Property ID is required.", nameof(propertyId));
 
-        return await _adminPropertyRepository.GetPropertyReviewDetailsAsync(
+        var details = await _adminPropertyRepository.GetPropertyReviewDetailsAsync(
             propertyId,
             cancellationToken);
+
+        if (details is not null && (details.Status == 3 || details.Status == 4))
+        {
+            var note = await _notificationRepository.GetLatestByReferenceAsync(
+                propertyId.ToString(),
+                PropertyReapprovalService.NotificationType,
+                cancellationToken);
+            if (note is not null)
+            {
+                details.UpdatedParts = note.Message;
+            }
+        }
+
+        return details;
     }
 
     public async Task<bool> StartReviewAsync(

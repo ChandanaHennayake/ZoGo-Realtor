@@ -14,6 +14,7 @@ public sealed class PropertyService : IPropertyService
     private readonly ICommonRepository _commonRepository;
     private readonly IUserNotificationRepository _notificationRepository;
     private readonly ISystemConfigurationRepository _systemConfigurationRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyService(
@@ -22,6 +23,7 @@ public sealed class PropertyService : IPropertyService
         ICommonRepository commonRepository,
         IUserNotificationRepository notificationRepository,
         ISystemConfigurationRepository systemConfigurationRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyRepository = propertyRepository;
@@ -29,6 +31,7 @@ public sealed class PropertyService : IPropertyService
         _commonRepository = commonRepository;
         _notificationRepository = notificationRepository;
         _systemConfigurationRepository = systemConfigurationRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -480,10 +483,29 @@ public sealed class PropertyService : IPropertyService
         if (property.OwnerUserId != userId)
             return false;
 
-        // Allow updating for Draft (1) or Changes Requested (9)
-        if (property.Status != 1 && property.Status != 9)
+        if (property.Status == 5 || property.Status == 6)
             throw new InvalidOperationException(
-                "Only draft or change-requested properties can be updated.");
+                "Sold or rented properties cannot be updated.");
+
+        var changedParts = new List<string>();
+        if (property.Status == 2 || property.Status == 3 || property.Status == 4)
+        {
+            if (!string.Equals(property.Title, request.Title.Trim(), StringComparison.Ordinal))
+                changedParts.Add("Title");
+            if (!string.Equals(property.Description, request.Description?.Trim(), StringComparison.Ordinal))
+                changedParts.Add("Description");
+            if (property.PropertyTypeId != request.PropertyTypeId)
+                changedParts.Add("Property Type");
+            if (property.ListingTypeId != request.ListingTypeId)
+                changedParts.Add("Listing Type");
+            if (property.AskingPrice != request.AskingPrice || property.IsNegotiable != request.IsNegotiable)
+                changedParts.Add("Price / Terms");
+            if (property.ProvinceId != request.ProvinceId ||
+                property.DistrictId != request.DistrictId ||
+                property.CityId != request.CityId ||
+                !string.Equals(property.AddressLine1, request.AddressLine1.Trim(), StringComparison.Ordinal))
+                changedParts.Add("Location");
+        }
 
         property.Update(
             request.Title,
@@ -503,6 +525,11 @@ public sealed class PropertyService : IPropertyService
             request.AskingPrice,
             request.IsNegotiable,
             userId);
+
+        var basicSummary = changedParts.Count > 0
+            ? $"Basic Details ({string.Join(" & ", changedParts)})"
+            : "Basic Details";
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, basicSummary, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

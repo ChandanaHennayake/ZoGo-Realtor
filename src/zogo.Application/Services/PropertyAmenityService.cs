@@ -10,15 +10,18 @@ public class PropertyAmenityService : IPropertyAmenityService
 {
     private readonly IPropertyAmenityRepository _propertyAmenityRepository;
     private readonly IPropertyRepository _propertyRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyAmenityService(
         IPropertyAmenityRepository propertyAmenityRepository,
         IPropertyRepository propertyRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyAmenityRepository = propertyAmenityRepository;
         _propertyRepository = propertyRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -64,6 +67,7 @@ public class PropertyAmenityService : IPropertyAmenityService
             propertyAmenity,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Amenities", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new PropertyAmenityResponse
@@ -138,6 +142,7 @@ public class PropertyAmenityService : IPropertyAmenityService
             propertyAmenity,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Amenities", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

@@ -9,15 +9,18 @@ public class PropertyFeatureService : IPropertyFeatureService
 {
     private readonly IPropertyFeatureRepository _propertyFeatureRepository;
     private readonly IPropertyRepository _propertyRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyFeatureService(
         IPropertyFeatureRepository propertyFeatureRepository,
         IPropertyRepository propertyRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyFeatureRepository = propertyFeatureRepository;
         _propertyRepository = propertyRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -63,6 +66,7 @@ public class PropertyFeatureService : IPropertyFeatureService
             propertyFeature,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Features", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new PropertyFeatureResponse
@@ -135,6 +139,7 @@ public class PropertyFeatureService : IPropertyFeatureService
             propertyFeature,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Features", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

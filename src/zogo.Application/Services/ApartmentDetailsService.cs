@@ -10,15 +10,18 @@ public sealed class ApartmentDetailsService
 {
     private readonly IApartmentDetailsRepository _apartmentDetailsRepository;
     private readonly IPropertyRepository _propertyRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public ApartmentDetailsService(
         IApartmentDetailsRepository apartmentDetailsRepository,
         IPropertyRepository propertyRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _apartmentDetailsRepository = apartmentDetailsRepository;
         _propertyRepository = propertyRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -78,6 +81,7 @@ public sealed class ApartmentDetailsService
                 request.HasWalkInCloset,
                 request.HasDriversRoom);
 
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Map(existing);
         }
@@ -108,6 +112,7 @@ public sealed class ApartmentDetailsService
             apartmentDetails,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Map(apartmentDetails);
@@ -189,6 +194,7 @@ public sealed class ApartmentDetailsService
             request.HasWalkInCloset,
             request.HasDriversRoom);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;

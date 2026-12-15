@@ -9,15 +9,18 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
 {
     private readonly IPropertyRepository _propertyRepository;
     private readonly IPropertyFinancialsRepository _propertyFinancialsRepository;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyFinancialsService(
         IPropertyRepository propertyRepository,
         IPropertyFinancialsRepository propertyFinancialsRepository,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyRepository = propertyRepository;
         _propertyFinancialsRepository = propertyFinancialsRepository;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -42,6 +45,7 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
         if (existing is not null)
         {
             existing.Update(request.MaintenanceFee, request.MaintenanceFeePeriod, request.SinkingFundAmount, request.SinkingFundPeriod, request.BillsUpToDate, request.HasOutstandingCharges, request.OutstandingAmount, request.OutstandingDescription);
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Financials", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return MapToResponse(existing);
         }
@@ -61,6 +65,7 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             financials,
             cancellationToken);
 
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Financials", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(financials);

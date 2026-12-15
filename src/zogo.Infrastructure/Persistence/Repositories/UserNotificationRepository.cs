@@ -101,4 +101,31 @@ public class UserNotificationRepository : IUserNotificationRepository
 
         return dict;
     }
+
+    public async Task<IReadOnlyDictionary<string, string>> GetLatestReapprovalNotesForReferencesAsync(
+        IEnumerable<string> referenceIds,
+        CancellationToken cancellationToken = default)
+    {
+        var refList = referenceIds.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().ToList();
+        if (refList.Count == 0)
+            return new Dictionary<string, string>();
+
+        var notifications = await _context.UserNotifications
+            .AsNoTracking()
+            .Where(n => n.ReferenceId != null && refList.Contains(n.ReferenceId) &&
+                        n.Type == "PUBLISHED_PROPERTY_UPDATED")
+            .OrderByDescending(n => n.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var dict = new Dictionary<string, string>();
+        foreach (var n in notifications)
+        {
+            if (n.ReferenceId != null && !dict.ContainsKey(n.ReferenceId))
+            {
+                dict[n.ReferenceId] = n.Message;
+            }
+        }
+
+        return dict;
+    }
 }

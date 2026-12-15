@@ -22,6 +22,7 @@ public sealed class AdminPropertySummaryResponse
     public string? PrimaryImageUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedParts { get; set; }
 }
 
 public sealed class AdminPropertyReviewDetailsResponse
@@ -46,6 +47,7 @@ public sealed class AdminPropertyReviewDetailsResponse
     public bool IsNegotiable { get; set; }
     public short Status { get; set; }
     public string StatusName { get; set; } = string.Empty;
+    public string? UpdatedParts { get; set; }
     public DateTime CreatedAt { get; set; }
 
     // Owner info

@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthenticationService, AuthenticationService>();
 
         services.AddScoped<IPropertyService, PropertyService>();
+        services.AddScoped<IPropertyReapprovalService, PropertyReapprovalService>();
 
         services.AddScoped<ISellerService, SellerService>();
 
