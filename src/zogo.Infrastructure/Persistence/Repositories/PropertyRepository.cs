@@ -231,6 +231,14 @@ public sealed class PropertyRepository : IPropertyRepository
             .Select(p => p.Id)
             .ToListAsync(cancellationToken);
 
+        return await GetFilledSummariesByPropertyIdsAsync(propertyIds, cancellationToken);
+    }
+
+    public async Task<Dictionary<Guid, PropertyFilledSummary>> GetFilledSummariesByPropertyIdsAsync(
+        IEnumerable<Guid> rawPropertyIds,
+        CancellationToken cancellationToken = default)
+    {
+        var propertyIds = rawPropertyIds.Distinct().ToList();
         if (propertyIds.Count == 0)
             return new Dictionary<Guid, PropertyFilledSummary>();
 
@@ -314,5 +322,74 @@ public sealed class PropertyRepository : IPropertyRepository
             .AsNoTracking()
             .Where(c => ids.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+    }
+
+    public async Task<PropertyLookupNames> GetLookupNamesAsync(
+        IEnumerable<Property> properties,
+        CancellationToken cancellationToken = default)
+    {
+        var list = properties.ToList();
+        if (list.Count == 0)
+            return new PropertyLookupNames();
+
+        var propTypeIds = list.Select(p => p.PropertyTypeId).Distinct().ToList();
+        var listTypeIds = list.Select(p => p.ListingTypeId).Distinct().ToList();
+        var provinceIds = list.Select(p => p.ProvinceId).Distinct().ToList();
+        var districtIds = list.Select(p => p.DistrictId).Distinct().ToList();
+        var cityIds = list.Select(p => p.CityId).Where(id => id > 0).Distinct().ToList();
+        var dsIds = list.Where(p => p.DivisionalSecretariatId.HasValue).Select(p => p.DivisionalSecretariatId!.Value).Distinct().ToList();
+        var gnIds = list.Where(p => p.GnDivisionId.HasValue).Select(p => p.GnDivisionId!.Value).Distinct().ToList();
+
+        var propTypes = await _context.PropertyTypes
+            .AsNoTracking()
+            .Where(t => propTypeIds.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
+
+        var listTypes = await _context.ListingTypes
+            .AsNoTracking()
+            .Where(l => listTypeIds.Contains(l.Id))
+            .ToDictionaryAsync(l => l.Id, l => l.Name, cancellationToken);
+
+        var provinces = await _context.Provinces
+            .AsNoTracking()
+            .Where(pr => provinceIds.Contains(pr.Id))
+            .ToDictionaryAsync(pr => pr.Id, pr => pr.Name, cancellationToken);
+
+        var districts = await _context.Districts
+            .AsNoTracking()
+            .Where(d => districtIds.Contains(d.Id))
+            .ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
+
+        var cities = cityIds.Count > 0
+            ? await _context.Cities
+                .AsNoTracking()
+                .Where(c => cityIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken)
+            : new Dictionary<int, string>();
+
+        var dsDict = dsIds.Count > 0
+            ? await _context.DivisionalSecretariats
+                .AsNoTracking()
+                .Where(ds => dsIds.Contains(ds.Id))
+                .ToDictionaryAsync(ds => ds.Id, ds => ds.Name, cancellationToken)
+            : new Dictionary<int, string>();
+
+        var gnDict = gnIds.Count > 0
+            ? await _context.GramaNiladhariDivisions
+                .AsNoTracking()
+                .Where(gn => gnIds.Contains(gn.Id))
+                .ToDictionaryAsync(gn => gn.Id, gn => gn.Name, cancellationToken)
+            : new Dictionary<int, string>();
+
+        return new PropertyLookupNames
+        {
+            PropertyTypes = propTypes,
+            ListingTypes = listTypes,
+            Provinces = provinces,
+            Districts = districts,
+            Cities = cities,
+            DivisionalSecretariats = dsDict,
+            GramaNiladhariDivisions = gnDict
+        };
     }
 }

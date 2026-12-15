@@ -113,19 +113,34 @@ public class UserNotificationRepository : IUserNotificationRepository
         var notifications = await _context.UserNotifications
             .AsNoTracking()
             .Where(n => n.ReferenceId != null && refList.Contains(n.ReferenceId) &&
-                        n.Type == "PUBLISHED_PROPERTY_UPDATED")
+                        (n.Type == "PUBLISHED_PROPERTY_UPDATED" || n.Type == "PROPERTY_APPROVED"))
             .OrderByDescending(n => n.CreatedAt)
             .ToListAsync(cancellationToken);
 
+        var seen = new HashSet<string>();
         var dict = new Dictionary<string, string>();
         foreach (var n in notifications)
         {
-            if (n.ReferenceId != null && !dict.ContainsKey(n.ReferenceId))
+            if (n.ReferenceId != null && seen.Add(n.ReferenceId))
             {
-                dict[n.ReferenceId] = n.Message;
+                if (n.Type == "PUBLISHED_PROPERTY_UPDATED")
+                {
+                    dict[n.ReferenceId] = n.Message;
+                }
             }
         }
 
         return dict;
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetAdminUserIdsAsync(CancellationToken cancellationToken = default)
+    {
+        return await (
+            from ur in _context.UserRoles.AsNoTracking()
+            join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            join u in _context.Users.AsNoTracking() on ur.UserId equals u.Id
+            where u.DeletedAt == null && (r.Code == "ADM" || r.Code == "Admin")
+            select u.Id
+        ).Distinct().ToListAsync(cancellationToken);
     }
 }

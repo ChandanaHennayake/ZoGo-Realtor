@@ -10,17 +10,20 @@ public class PropertyMediaService : IPropertyMediaService
     private readonly IPropertyMediaRepository _propertyMediaRepository;
     private readonly IPropertyRepository _propertyRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyMediaService(
         IPropertyMediaRepository propertyMediaRepository,
         IPropertyRepository propertyRepository,
         IFileStorageService fileStorageService,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyMediaRepository = propertyMediaRepository;
         _propertyRepository = propertyRepository;
         _fileStorageService = fileStorageService;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -40,6 +43,9 @@ public class PropertyMediaService : IPropertyMediaService
         if (property.OwnerUserId != userId)
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
+
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
 
         if (request.MediaType <= 0)
             throw new ArgumentException("Media type is required.");
@@ -75,6 +81,8 @@ public class PropertyMediaService : IPropertyMediaService
         await _propertyMediaRepository.AddAsync(
             propertyMedia,
             cancellationToken);
+
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Photos & Media", cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);
@@ -125,6 +133,9 @@ public class PropertyMediaService : IPropertyMediaService
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var propertyMedia =
             await _propertyMediaRepository.GetByIdAsync(
                 mediaId,
@@ -144,6 +155,8 @@ public class PropertyMediaService : IPropertyMediaService
         await _propertyMediaRepository.DeleteAsync(
             propertyMedia,
             cancellationToken);
+
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Photos & Media", cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);

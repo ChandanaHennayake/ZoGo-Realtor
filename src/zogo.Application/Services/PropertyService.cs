@@ -196,6 +196,34 @@ public sealed class PropertyService : IPropertyService
             }
         }
 
+        string? updatedParts = null;
+        if (property.Status == 3 || property.Status == 4 || property.Status == 9)
+        {
+            var reapprovalDict = await _notificationRepository.GetLatestReapprovalNotesForReferencesAsync(
+                [property.Id.ToString()],
+                cancellationToken);
+            reapprovalDict.TryGetValue(property.Id.ToString(), out updatedParts);
+        }
+
+        var lookups = await _propertyRepository.GetLookupNamesAsync([property], cancellationToken);
+        var filledSummaries = await _propertyRepository.GetFilledSummariesByPropertyIdsAsync([property.Id], cancellationToken);
+        filledSummaries.TryGetValue(property.Id, out var summary);
+
+        var mediaCount = summary?.MediaCount ?? 0;
+        var featureCount = summary?.FeatureCount ?? 0;
+        var amenityCount = summary?.AmenityCount ?? 0;
+        var documentCount = summary?.DocumentCount ?? 0;
+        var hasFinancials = summary?.HasFinancials ?? false;
+        var hasLegalDetails = summary?.HasLegalDetails ?? false;
+        var hasApartmentDetails = summary?.HasApartmentDetails ?? false;
+        var filledCount = 1
+            + (featureCount > 0 || hasApartmentDetails ? 1 : 0)
+            + (amenityCount > 0 ? 1 : 0)
+            + (hasFinancials ? 1 : 0)
+            + (hasLegalDetails ? 1 : 0)
+            + (documentCount > 0 ? 1 : 0)
+            + (mediaCount > 0 ? 1 : 0);
+
         return new GetPropertyResponse
         {
             PropertyId = property.Id,
@@ -204,16 +232,27 @@ public sealed class PropertyService : IPropertyService
             OwnerUserId = property.OwnerUserId,
 
             PropertyTypeId = property.PropertyTypeId,
+            PropertyTypeName = lookups.PropertyTypes.GetValueOrDefault(property.PropertyTypeId),
             ListingTypeId = property.ListingTypeId,
+            ListingTypeName = lookups.ListingTypes.GetValueOrDefault(property.ListingTypeId),
 
             Title = property.Title,
             Description = property.Description,
 
             ProvinceId = property.ProvinceId,
+            Province = lookups.Provinces.GetValueOrDefault(property.ProvinceId),
             DistrictId = property.DistrictId,
+            District = lookups.Districts.GetValueOrDefault(property.DistrictId),
             DivisionalSecretariatId = property.DivisionalSecretariatId,
+            DivisionalSecretariatName = property.DivisionalSecretariatId.HasValue
+                ? lookups.DivisionalSecretariats.GetValueOrDefault(property.DivisionalSecretariatId.Value)
+                : null,
             GnDivisionId = property.GnDivisionId,
+            GramaNiladhariName = property.GnDivisionId.HasValue
+                ? lookups.GramaNiladhariDivisions.GetValueOrDefault(property.GnDivisionId.Value)
+                : null,
             CityId = property.CityId,
+            City = lookups.Cities.GetValueOrDefault(property.CityId),
 
             AddressLine1 = property.AddressLine1,
             AddressLine2 = property.AddressLine2,
@@ -229,6 +268,16 @@ public sealed class PropertyService : IPropertyService
             StatusName = ResolveStatusName(property.Status),
             ViewCount = property.ViewCount,
 
+            MediaCount = mediaCount,
+            FeatureCount = featureCount,
+            AmenityCount = amenityCount,
+            DocumentCount = documentCount,
+            HasFinancials = hasFinancials,
+            HasLegalDetails = hasLegalDetails,
+            HasApartmentDetails = hasApartmentDetails,
+            FilledSectionsCount = filledCount,
+            TotalSectionsCount = 7,
+
             PublishedAt = property.PublishedAt,
             SoldAt = property.SoldAt,
 
@@ -240,6 +289,7 @@ public sealed class PropertyService : IPropertyService
 
             AdminNotes = adminNotes,
             RejectionReason = rejectionReason,
+            UpdatedParts = updatedParts,
             DocumentRequests = await _propertyRepository.GetDocumentRequestsByPropertyIdAsync(property.Id, cancellationToken),
             FinalOffers = await _propertyRepository.GetFinalOffersByPropertyIdAsync(property.Id, cancellationToken)
         };
@@ -260,10 +310,11 @@ public sealed class PropertyService : IPropertyService
 
         var propertyIds = properties.Select(p => p.Id.ToString()).ToList();
         var notesDict = await _notificationRepository.GetLatestNotesForReferencesAsync(propertyIds, cancellationToken);
+        var reapprovalDict = await _notificationRepository.GetLatestReapprovalNotesForReferencesAsync(propertyIds, cancellationToken);
         var docRequestsDict = await _propertyRepository.GetDocumentRequestsByOwnerUserIdAsync(userId, cancellationToken);
         var finalOffersDict = await _propertyRepository.GetFinalOffersByOwnerUserIdAsync(userId, cancellationToken);
         var filledSummaries = await _propertyRepository.GetFilledSummariesByOwnerUserIdAsync(userId, cancellationToken);
-        var cityNames = await _propertyRepository.GetCityNamesByIdsAsync(properties.Select(p => p.CityId), cancellationToken);
+        var lookups = await _propertyRepository.GetLookupNamesAsync(properties, cancellationToken);
 
         return properties
             .Select(property =>
@@ -292,17 +343,27 @@ public sealed class PropertyService : IPropertyService
                     OwnerUserId = property.OwnerUserId,
 
                     PropertyTypeId = property.PropertyTypeId,
+                    PropertyTypeName = lookups.PropertyTypes.GetValueOrDefault(property.PropertyTypeId),
                     ListingTypeId = property.ListingTypeId,
+                    ListingTypeName = lookups.ListingTypes.GetValueOrDefault(property.ListingTypeId),
 
                     Title = property.Title,
                     Description = property.Description,
 
                     ProvinceId = property.ProvinceId,
+                    Province = lookups.Provinces.GetValueOrDefault(property.ProvinceId),
                     DistrictId = property.DistrictId,
+                    District = lookups.Districts.GetValueOrDefault(property.DistrictId),
                     DivisionalSecretariatId = property.DivisionalSecretariatId,
+                    DivisionalSecretariatName = property.DivisionalSecretariatId.HasValue
+                        ? lookups.DivisionalSecretariats.GetValueOrDefault(property.DivisionalSecretariatId.Value)
+                        : null,
                     GnDivisionId = property.GnDivisionId,
+                    GramaNiladhariName = property.GnDivisionId.HasValue
+                        ? lookups.GramaNiladhariDivisions.GetValueOrDefault(property.GnDivisionId.Value)
+                        : null,
                     CityId = property.CityId,
-                    City = cityNames.TryGetValue(property.CityId, out var cityName) ? cityName : null,
+                    City = lookups.Cities.GetValueOrDefault(property.CityId),
 
                     AddressLine1 = property.AddressLine1,
                     AddressLine2 = property.AddressLine2,
@@ -339,6 +400,10 @@ public sealed class PropertyService : IPropertyService
 
                     AdminNotes = property.Status == 9 && notesDict.TryGetValue(property.Id.ToString(), out var note) ? note : null,
                     RejectionReason = property.Status == 10 && notesDict.TryGetValue(property.Id.ToString(), out var rej) ? rej : null,
+                    UpdatedParts = (property.Status == 3 || property.Status == 4 || property.Status == 9) &&
+                                   reapprovalDict.TryGetValue(property.Id.ToString(), out var upd)
+                        ? upd
+                        : null,
                     DocumentRequests = docRequestsDict.TryGetValue(property.Id, out var docReqs) ? docReqs : [],
                     FinalOffers = finalOffersDict.TryGetValue(property.Id, out var finalOffers) ? finalOffers : []
                 };
@@ -385,10 +450,10 @@ public sealed class PropertyService : IPropertyService
             throw new UnauthorizedAccessException(
                 "You are not authorized to submit this property.");
 
-        // Allow submission from Draft (1) or Changes Requested (9)
-        if (property.Status != 1 && property.Status != 9)
+        // Allow submission from Draft (1), Changes Requested (9), Rejected (10), or already Pending/Under Review (4, 3)
+        if (property.Status != 1 && property.Status != 9 && property.Status != 4 && property.Status != 3 && property.Status != 10)
             throw new InvalidOperationException(
-                "Only draft or change-requested properties can be submitted for review.");
+                "This property cannot be submitted for review in its current status.");
 
         // Mandatory Deed verification on property submission
         var uploadedDocs = await _propertyDocumentRepository.GetByPropertyIdAsync(propertyId, cancellationToken);
@@ -487,25 +552,34 @@ public sealed class PropertyService : IPropertyService
             throw new InvalidOperationException(
                 "Sold or rented properties cannot be updated.");
 
+        var normalizedTitle = request.Title.Trim();
+        var normalizedDesc = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        var normalizedAddr1 = request.AddressLine1.Trim();
+        var normalizedAddr2 = string.IsNullOrWhiteSpace(request.AddressLine2) ? null : request.AddressLine2.Trim();
+        var normalizedPostal = string.IsNullOrWhiteSpace(request.PostalCode) ? null : request.PostalCode.Trim();
+
         var changedParts = new List<string>();
-        if (property.Status == 2 || property.Status == 3 || property.Status == 4)
-        {
-            if (!string.Equals(property.Title, request.Title.Trim(), StringComparison.Ordinal))
-                changedParts.Add("Title");
-            if (!string.Equals(property.Description, request.Description?.Trim(), StringComparison.Ordinal))
-                changedParts.Add("Description");
-            if (property.PropertyTypeId != request.PropertyTypeId)
-                changedParts.Add("Property Type");
-            if (property.ListingTypeId != request.ListingTypeId)
-                changedParts.Add("Listing Type");
-            if (property.AskingPrice != request.AskingPrice || property.IsNegotiable != request.IsNegotiable)
-                changedParts.Add("Price / Terms");
-            if (property.ProvinceId != request.ProvinceId ||
-                property.DistrictId != request.DistrictId ||
-                property.CityId != request.CityId ||
-                !string.Equals(property.AddressLine1, request.AddressLine1.Trim(), StringComparison.Ordinal))
-                changedParts.Add("Location");
-        }
+        if (!string.Equals(property.Title, normalizedTitle, StringComparison.Ordinal))
+            changedParts.Add("Title");
+        if (!string.Equals(property.Description, normalizedDesc, StringComparison.Ordinal))
+            changedParts.Add("Description");
+        if (property.PropertyTypeId != request.PropertyTypeId)
+            changedParts.Add("Property Type");
+        if (property.ListingTypeId != request.ListingTypeId)
+            changedParts.Add("Listing Type");
+        if (property.AskingPrice != request.AskingPrice || property.IsNegotiable != request.IsNegotiable)
+            changedParts.Add("Price / Terms");
+        if (property.ProvinceId != request.ProvinceId ||
+            property.DistrictId != request.DistrictId ||
+            property.DivisionalSecretariatId != request.DivisionalSecretariatId ||
+            property.GnDivisionId != request.GnDivisionId ||
+            property.CityId != request.CityId ||
+            !string.Equals(property.AddressLine1, normalizedAddr1, StringComparison.Ordinal) ||
+            !string.Equals(property.AddressLine2, normalizedAddr2, StringComparison.Ordinal) ||
+            !string.Equals(property.PostalCode, normalizedPostal, StringComparison.Ordinal) ||
+            property.Latitude != request.Latitude ||
+            property.Longitude != request.Longitude)
+            changedParts.Add("Location");
 
         property.Update(
             request.Title,
@@ -526,10 +600,11 @@ public sealed class PropertyService : IPropertyService
             request.IsNegotiable,
             userId);
 
-        var basicSummary = changedParts.Count > 0
-            ? $"Basic Details ({string.Join(" & ", changedParts)})"
-            : "Basic Details";
-        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, basicSummary, cancellationToken);
+        if (changedParts.Count > 0)
+        {
+            var basicSummary = $"Basic Details ({string.Join(", ", changedParts)})";
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, basicSummary, cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

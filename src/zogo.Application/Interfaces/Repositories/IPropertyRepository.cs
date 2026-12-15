@@ -41,6 +41,25 @@ public interface IPropertyRepository
     Task<Dictionary<int, string>> GetCityNamesByIdsAsync(
         IEnumerable<int> cityIds,
         CancellationToken cancellationToken = default);
+
+    Task<Dictionary<Guid, PropertyFilledSummary>> GetFilledSummariesByPropertyIdsAsync(
+        IEnumerable<Guid> propertyIds,
+        CancellationToken cancellationToken = default);
+
+    Task<PropertyLookupNames> GetLookupNamesAsync(
+        IEnumerable<Property> properties,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class PropertyLookupNames
+{
+    public Dictionary<short, string> PropertyTypes { get; init; } = [];
+    public Dictionary<short, string> ListingTypes { get; init; } = [];
+    public Dictionary<short, string> Provinces { get; init; } = [];
+    public Dictionary<short, string> Districts { get; init; } = [];
+    public Dictionary<int, string> Cities { get; init; } = [];
+    public Dictionary<int, string> DivisionalSecretariats { get; init; } = [];
+    public Dictionary<int, string> GramaNiladhariDivisions { get; init; } = [];
 }
 
 public sealed class PropertyFilledSummary

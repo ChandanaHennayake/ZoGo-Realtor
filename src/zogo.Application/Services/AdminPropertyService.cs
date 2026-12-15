@@ -69,15 +69,14 @@ public sealed class AdminPropertyService : IAdminPropertyService
             propertyId,
             cancellationToken);
 
-        if (details is not null && (details.Status == 3 || details.Status == 4))
+        if (details is not null && (details.Status == 3 || details.Status == 4 || details.Status == 9))
         {
-            var note = await _notificationRepository.GetLatestByReferenceAsync(
-                propertyId.ToString(),
-                PropertyReapprovalService.NotificationType,
+            var activeNotes = await _notificationRepository.GetLatestReapprovalNotesForReferencesAsync(
+                [propertyId.ToString()],
                 cancellationToken);
-            if (note is not null)
+            if (activeNotes.TryGetValue(propertyId.ToString(), out var updatedParts))
             {
-                details.UpdatedParts = note.Message;
+                details.UpdatedParts = updatedParts;
             }
         }
 

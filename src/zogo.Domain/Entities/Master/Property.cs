@@ -291,6 +291,11 @@ public class Property
 
         Status = status;
 
+        if (status == 2)
+        {
+            PublishedAt = DateTime.UtcNow;
+        }
+
         UpdatedBy = changedBy;
         UpdatedAt = DateTime.UtcNow;
     }

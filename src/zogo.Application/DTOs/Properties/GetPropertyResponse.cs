@@ -10,15 +10,21 @@ public sealed class GetPropertyResponse
     public Guid OwnerUserId { get; set; }
 
     public short PropertyTypeId { get; set; }
+    public string? PropertyTypeName { get; set; }
     public short ListingTypeId { get; set; }
+    public string? ListingTypeName { get; set; }
 
     public string Title { get; set; } = null!;
     public string? Description { get; set; }
 
     public short ProvinceId { get; set; }
+    public string? Province { get; set; }
     public short DistrictId { get; set; }
+    public string? District { get; set; }
     public int? DivisionalSecretariatId { get; set; }
+    public string? DivisionalSecretariatName { get; set; }
     public int? GnDivisionId { get; set; }
+    public string? GramaNiladhariName { get; set; }
 
     public int CityId { get; set; }
     public string? City { get; set; }
@@ -58,6 +64,7 @@ public sealed class GetPropertyResponse
 
     public string? AdminNotes { get; set; }
     public string? RejectionReason { get; set; }
+    public string? UpdatedParts { get; set; }
 
     public IReadOnlyList<PropertyDocumentRequestBuyerDto> DocumentRequests { get; set; } = [];
     public IReadOnlyList<OfferResponse> FinalOffers { get; set; } = [];

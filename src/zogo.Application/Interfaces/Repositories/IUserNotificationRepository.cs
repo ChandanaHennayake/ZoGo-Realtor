@@ -12,4 +12,5 @@ public interface IUserNotificationRepository
     Task<UserNotification?> GetLatestByReferenceAsync(string referenceId, string? notificationType = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, string>> GetLatestNotesForReferencesAsync(IEnumerable<string> referenceIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, string>> GetLatestReapprovalNotesForReferencesAsync(IEnumerable<string> referenceIds, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Guid>> GetAdminUserIdsAsync(CancellationToken cancellationToken = default);
 }

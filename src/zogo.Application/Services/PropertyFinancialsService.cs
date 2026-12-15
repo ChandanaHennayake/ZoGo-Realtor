@@ -41,11 +41,32 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             throw new UnauthorizedAccessException(
                 "You are not the owner of this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var existing = await _propertyFinancialsRepository.GetByPropertyIdAsync(propertyId, cancellationToken);
         if (existing is not null)
         {
+            var changed = GetChangedFinancialFields(
+                existing,
+                request.MaintenanceFee,
+                request.MaintenanceFeePeriod,
+                request.SinkingFundAmount,
+                request.SinkingFundPeriod,
+                request.BillsUpToDate,
+                request.HasOutstandingCharges,
+                request.OutstandingAmount,
+                request.OutstandingDescription);
+
             existing.Update(request.MaintenanceFee, request.MaintenanceFeePeriod, request.SinkingFundAmount, request.SinkingFundPeriod, request.BillsUpToDate, request.HasOutstandingCharges, request.OutstandingAmount, request.OutstandingDescription);
-            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Financials", cancellationToken);
+            if (changed.Count > 0)
+            {
+                await _reapprovalService.HandlePublishedPropertyEditAsync(
+                    property,
+                    userId,
+                    $"Financials ({string.Join(", ", changed)})",
+                    cancellationToken);
+            }
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return MapToResponse(existing);
         }
@@ -114,6 +135,9 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             throw new UnauthorizedAccessException(
                 "You are not the owner of this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var financials = await _propertyFinancialsRepository
             .GetByPropertyIdAsync(
                 propertyId,
@@ -122,6 +146,17 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
         if (financials is null)
             throw new KeyNotFoundException(
                 "Financial information not found for this property.");
+
+        var changed = GetChangedFinancialFields(
+            financials,
+            request.MaintenanceFee,
+            request.MaintenanceFeePeriod,
+            request.SinkingFundAmount,
+            request.SinkingFundPeriod,
+            request.BillsUpToDate,
+            request.HasOutstandingCharges,
+            request.OutstandingAmount,
+            request.OutstandingDescription);
 
         financials.Update(
             request.MaintenanceFee,
@@ -133,9 +168,45 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             request.OutstandingAmount,
             request.OutstandingDescription);
 
+        if (changed.Count > 0)
+        {
+            await _reapprovalService.HandlePublishedPropertyEditAsync(
+                property,
+                userId,
+                $"Financials ({string.Join(", ", changed)})",
+                cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(financials);
+    }
+
+    private static List<string> GetChangedFinancialFields(
+        PropertyFinancials existing,
+        decimal? maintenanceFee,
+        short? maintenanceFeePeriod,
+        decimal? sinkingFundAmount,
+        short? sinkingFundPeriod,
+        bool? billsUpToDate,
+        bool hasOutstandingCharges,
+        decimal? outstandingAmount,
+        string? outstandingDescription)
+    {
+        var changed = new List<string>();
+        if (existing.MaintenanceFee != maintenanceFee || existing.MaintenanceFeePeriod != maintenanceFeePeriod)
+            changed.Add("Maintenance Fee");
+        if (existing.SinkingFundAmount != sinkingFundAmount || existing.SinkingFundPeriod != sinkingFundPeriod)
+            changed.Add("Sinking Fund");
+        if (existing.BillsUpToDate != billsUpToDate)
+            changed.Add("Bills Status");
+        var normDesc = string.IsNullOrWhiteSpace(outstandingDescription) ? null : outstandingDescription.Trim();
+        var existDesc = string.IsNullOrWhiteSpace(existing.OutstandingDescription) ? null : existing.OutstandingDescription.Trim();
+        if (existing.HasOutstandingCharges != hasOutstandingCharges ||
+            existing.OutstandingAmount != outstandingAmount ||
+            !string.Equals(existDesc, normDesc, StringComparison.Ordinal))
+            changed.Add("Outstanding Dues");
+        return changed;
     }
 
     private static GetPropertyFinancialsResponse MapToResponse(

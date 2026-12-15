@@ -54,12 +54,37 @@ public sealed class ApartmentDetailsService
             throw new UnauthorizedAccessException(
                 "You do not own this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var existing = await _apartmentDetailsRepository.GetByPropertyIdAsync(
             propertyId,
             cancellationToken);
 
         if (existing is not null)
         {
+            var changed = GetChangedApartmentFields(
+                existing,
+                request.CondominiumId,
+                request.ApartmentTypeId,
+                request.FloorNumber,
+                request.UnitNumber,
+                request.IsCornerUnit,
+                request.FloorAreaSqFt,
+                request.Bedrooms,
+                request.MasterBedrooms,
+                request.Bathrooms,
+                request.AttachedBathrooms,
+                request.Balconies,
+                request.FurnishingTypeId,
+                request.ViewTypeId,
+                request.HasMaidRoom,
+                request.HasMaidBathroom,
+                request.HasLaundryArea,
+                request.HasStorageRoom,
+                request.HasWalkInCloset,
+                request.HasDriversRoom);
+
             existing.Update(
                 request.CondominiumId,
                 request.ApartmentTypeId,
@@ -81,7 +106,14 @@ public sealed class ApartmentDetailsService
                 request.HasWalkInCloset,
                 request.HasDriversRoom);
 
-            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
+            if (changed.Count > 0)
+            {
+                await _reapprovalService.HandlePublishedPropertyEditAsync(
+                    property,
+                    userId,
+                    $"Apartment Details ({string.Join(", ", changed)})",
+                    cancellationToken);
+            }
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Map(existing);
         }
@@ -165,6 +197,9 @@ public sealed class ApartmentDetailsService
         if (property.OwnerUserId != userId)
             return false;
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var apartmentDetails =
             await _apartmentDetailsRepository.GetByPropertyIdAsync(
                 propertyId,
@@ -172,6 +207,28 @@ public sealed class ApartmentDetailsService
 
         if (apartmentDetails is null)
             return false;
+
+        var changed = GetChangedApartmentFields(
+            apartmentDetails,
+            request.CondominiumId,
+            request.ApartmentTypeId,
+            request.FloorNumber,
+            request.UnitNumber,
+            request.IsCornerUnit,
+            request.FloorAreaSqFt,
+            request.Bedrooms,
+            request.MasterBedrooms,
+            request.Bathrooms,
+            request.AttachedBathrooms,
+            request.Balconies,
+            request.FurnishingTypeId,
+            request.ViewTypeId,
+            request.HasMaidRoom,
+            request.HasMaidBathroom,
+            request.HasLaundryArea,
+            request.HasStorageRoom,
+            request.HasWalkInCloset,
+            request.HasDriversRoom);
 
         apartmentDetails.Update(
             request.CondominiumId,
@@ -194,10 +251,68 @@ public sealed class ApartmentDetailsService
             request.HasWalkInCloset,
             request.HasDriversRoom);
 
-        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
+        if (changed.Count > 0)
+        {
+            await _reapprovalService.HandlePublishedPropertyEditAsync(
+                property,
+                userId,
+                $"Apartment Details ({string.Join(", ", changed)})",
+                cancellationToken);
+        }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;
+    }
+
+    private static List<string> GetChangedApartmentFields(
+        ApartmentDetails existing,
+        Guid? condominiumId,
+        short? apartmentTypeId,
+        int? floorNumber,
+        string? unitNumber,
+        bool isCornerUnit,
+        decimal floorAreaSqFt,
+        short bedrooms,
+        short masterBedrooms,
+        short bathrooms,
+        short attachedBathrooms,
+        short balconies,
+        short? furnishingTypeId,
+        short? viewTypeId,
+        bool hasMaidRoom,
+        bool hasMaidBathroom,
+        bool hasLaundryArea,
+        bool hasStorageRoom,
+        bool hasWalkInCloset,
+        bool hasDriversRoom)
+    {
+        var changed = new List<string>();
+        var normUnit = string.IsNullOrWhiteSpace(unitNumber) ? null : unitNumber.Trim();
+        var existUnit = string.IsNullOrWhiteSpace(existing.UnitNumber) ? null : existing.UnitNumber.Trim();
+        if (existing.CondominiumId != condominiumId ||
+            existing.ApartmentTypeId != apartmentTypeId ||
+            existing.FloorNumber != floorNumber ||
+            !string.Equals(existUnit, normUnit, StringComparison.Ordinal) ||
+            existing.IsCornerUnit != isCornerUnit)
+            changed.Add("Building / Unit");
+        if (existing.FloorAreaSqFt != floorAreaSqFt)
+            changed.Add("Floor Area");
+        if (existing.Bedrooms != bedrooms ||
+            existing.MasterBedrooms != masterBedrooms ||
+            existing.Bathrooms != bathrooms ||
+            existing.AttachedBathrooms != attachedBathrooms ||
+            existing.Balconies != balconies)
+            changed.Add("Room Counts");
+        if (existing.FurnishingTypeId != furnishingTypeId || existing.ViewTypeId != viewTypeId)
+            changed.Add("View / Furnishing");
+        if (existing.HasMaidRoom != hasMaidRoom ||
+            existing.HasMaidBathroom != hasMaidBathroom ||
+            existing.HasLaundryArea != hasLaundryArea ||
+            existing.HasStorageRoom != hasStorageRoom ||
+            existing.HasWalkInCloset != hasWalkInCloset ||
+            existing.HasDriversRoom != hasDriversRoom)
+            changed.Add("Utility Spaces");
+        return changed;
     }
 
     private static GetApartmentDetailsResponse Map(

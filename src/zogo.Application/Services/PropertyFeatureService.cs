@@ -41,6 +41,9 @@ public class PropertyFeatureService : IPropertyFeatureService
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         if (request.FeatureId <= 0)
             throw new ArgumentException("Feature ID is required.");
 
@@ -125,6 +128,9 @@ public class PropertyFeatureService : IPropertyFeatureService
         if (property.OwnerUserId != userId)
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
+
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
 
         var propertyFeature = await _propertyFeatureRepository.GetAsync(
             propertyId,

@@ -41,11 +41,23 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             throw new UnauthorizedAccessException(
                 "You are not the owner of this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var existing = await _legalDetailsRepository
             .GetByPropertyIdAsync(propertyId, cancellationToken);
 
         if (existing is not null)
         {
+            var changed = GetChangedLegalFields(
+                existing,
+                request.OwnershipType,
+                request.HasMortgage,
+                request.MortgageProvider,
+                request.HasLegalIssues,
+                request.LegalIssueDescription,
+                request.LegalVerified);
+
             existing.Update(
                 request.OwnershipType,
                 request.HasMortgage,
@@ -56,7 +68,14 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
                 request.VerifiedBy,
                 request.VerifiedAt);
 
-            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Details", cancellationToken);
+            if (changed.Count > 0)
+            {
+                await _reapprovalService.HandlePublishedPropertyEditAsync(
+                    property,
+                    userId,
+                    $"Legal Details ({string.Join(", ", changed)})",
+                    cancellationToken);
+            }
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return MapToResponse(existing);
         }
@@ -125,6 +144,9 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             throw new UnauthorizedAccessException(
                 "You are not the owner of this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var legalDetails = await _legalDetailsRepository
             .GetByPropertyIdAsync(
                 propertyId,
@@ -133,6 +155,15 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
         if (legalDetails is null)
             throw new KeyNotFoundException(
                 "Legal details not found for this property.");
+
+        var changed = GetChangedLegalFields(
+            legalDetails,
+            request.OwnershipType,
+            request.HasMortgage,
+            request.MortgageProvider,
+            request.HasLegalIssues,
+            request.LegalIssueDescription,
+            request.LegalVerified);
 
         legalDetails.Update(
             request.OwnershipType,
@@ -144,10 +175,42 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             request.VerifiedBy,
             request.VerifiedAt);
 
-        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Details", cancellationToken);
+        if (changed.Count > 0)
+        {
+            await _reapprovalService.HandlePublishedPropertyEditAsync(
+                property,
+                userId,
+                $"Legal Details ({string.Join(", ", changed)})",
+                cancellationToken);
+        }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(legalDetails);
+    }
+
+    private static List<string> GetChangedLegalFields(
+        PropertyLegalDetails existing,
+        short? ownershipType,
+        bool hasMortgage,
+        string? mortgageProvider,
+        bool hasLegalIssues,
+        string? legalIssueDescription,
+        bool legalVerified)
+    {
+        var changed = new List<string>();
+        if (existing.OwnershipType != ownershipType)
+            changed.Add("Ownership Type");
+        var normMort = string.IsNullOrWhiteSpace(mortgageProvider) ? null : mortgageProvider.Trim();
+        var existMort = string.IsNullOrWhiteSpace(existing.MortgageProvider) ? null : existing.MortgageProvider.Trim();
+        if (existing.HasMortgage != hasMortgage || !string.Equals(existMort, normMort, StringComparison.Ordinal))
+            changed.Add("Mortgage");
+        var normIss = string.IsNullOrWhiteSpace(legalIssueDescription) ? null : legalIssueDescription.Trim();
+        var existIss = string.IsNullOrWhiteSpace(existing.LegalIssueDescription) ? null : existing.LegalIssueDescription.Trim();
+        if (existing.HasLegalIssues != hasLegalIssues || !string.Equals(existIss, normIss, StringComparison.Ordinal))
+            changed.Add("Legal Disputes");
+        if (existing.LegalVerified != legalVerified)
+            changed.Add("Legal Verification");
+        return changed;
     }
 
     private static GetPropertyLegalDetailsResponse MapToResponse(

@@ -13,6 +13,7 @@ public class PropertyDocumentService : IPropertyDocumentService
     private readonly IAgentRepository _agentRepository;
     private readonly IBuyerPropertyInteractionRepository _interactionRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly IPropertyReapprovalService _reapprovalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyDocumentService(
@@ -21,6 +22,7 @@ public class PropertyDocumentService : IPropertyDocumentService
         IAgentRepository agentRepository,
         IBuyerPropertyInteractionRepository interactionRepository,
         IFileStorageService fileStorageService,
+        IPropertyReapprovalService reapprovalService,
         IUnitOfWork unitOfWork)
     {
         _propertyDocumentRepository = propertyDocumentRepository;
@@ -28,6 +30,7 @@ public class PropertyDocumentService : IPropertyDocumentService
         _agentRepository = agentRepository;
         _interactionRepository = interactionRepository;
         _fileStorageService = fileStorageService;
+        _reapprovalService = reapprovalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -58,6 +61,9 @@ public class PropertyDocumentService : IPropertyDocumentService
         if (string.IsNullOrWhiteSpace(request.StorageKey))
             throw new ArgumentException("Storage key is required.");
 
+        if (isOwner && (property.Status == 5 || property.Status == 6))
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var propertyDocument = PropertyDocument.Create(
             propertyId,
             request.DocumentTypeId,
@@ -71,6 +77,11 @@ public class PropertyDocumentService : IPropertyDocumentService
         await _propertyDocumentRepository.AddAsync(
             propertyDocument,
             cancellationToken);
+
+        if (isOwner)
+        {
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Documents", cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);
@@ -144,6 +155,9 @@ public class PropertyDocumentService : IPropertyDocumentService
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
 
+        if (isOwner && (property.Status == 5 || property.Status == 6))
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         var document = await _propertyDocumentRepository.GetByIdAsync(
             documentId,
             cancellationToken);
@@ -158,6 +172,11 @@ public class PropertyDocumentService : IPropertyDocumentService
         await _propertyDocumentRepository.DeleteAsync(
             document,
             cancellationToken);
+
+        if (isOwner)
+        {
+            await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Legal Documents", cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);

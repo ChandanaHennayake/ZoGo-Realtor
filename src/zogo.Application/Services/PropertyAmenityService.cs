@@ -42,6 +42,9 @@ public class PropertyAmenityService : IPropertyAmenityService
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
 
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
+
         if (request.AmenityId <= 0)
             throw new ArgumentException("Amenity ID is required.");
 
@@ -127,6 +130,9 @@ public class PropertyAmenityService : IPropertyAmenityService
         if (property.OwnerUserId != userId)
             throw new UnauthorizedAccessException(
                 "You are not authorized to modify this property.");
+
+        if (property.Status == 5 || property.Status == 6)
+            throw new InvalidOperationException("Sold or rented properties cannot be updated.");
 
         var propertyAmenity =
             await _propertyAmenityRepository.GetAsync(
