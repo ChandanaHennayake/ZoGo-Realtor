@@ -67,7 +67,7 @@ public sealed class AdminPropertyController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class AdminPropertyController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -108,12 +108,12 @@ public sealed class AdminPropertyController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ValidationException ex)
         {
             var errors = ex.Errors.Values.SelectMany(x => x).ToList();
-            return BadRequest(ApiResponse.Fail(ex.Message, errors));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage(), errors));
         }
     }
 
@@ -134,12 +134,12 @@ public sealed class AdminPropertyController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ValidationException ex)
         {
             var errors = ex.Errors.Values.SelectMany(x => x).ToList();
-            return BadRequest(ApiResponse.Fail(ex.Message, errors));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage(), errors));
         }
     }
 

@@ -14,7 +14,7 @@ public class ApiResponse<T>
         new() { Success = false, Message = message, Errors = errors };
 
     public static ApiResponse<T> Fail(IReadOnlyList<string> errors) =>
-        new() { Success = false, Message = "Validation failed.", Errors = errors };
+        new() { Success = false, Message = "Please check the highlighted details and try again.", Errors = errors };
 }
 
 public class ApiResponse

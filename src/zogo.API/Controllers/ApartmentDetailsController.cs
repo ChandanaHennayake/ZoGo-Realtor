@@ -56,14 +56,14 @@ public sealed class ApartmentDetailsController : ControllerBase
         {
             return Conflict(new
             {
-                message = ex.Message
+                message = ex.ToUserMessage()
             });
         }
         catch (ArgumentException ex)
         {
             return BadRequest(new
             {
-                message = ex.Message
+                message = ex.ToUserMessage()
             });
         }
     }
@@ -113,7 +113,7 @@ public sealed class ApartmentDetailsController : ControllerBase
         {
             return BadRequest(new
             {
-                message = ex.Message
+                message = ex.ToUserMessage()
             });
         }
     }

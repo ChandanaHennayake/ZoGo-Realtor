@@ -95,15 +95,15 @@ public class PropertyMediaController : ControllerBase
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new { message = ex.Message });
+            return NotFound(new { message = ex.ToUserMessage() });
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(403, new { message = ex.Message });
+            return StatusCode(403, new { message = ex.ToUserMessage() });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { message = ex.ToUserMessage() });
         }
         catch
         {
@@ -177,6 +177,11 @@ public class PropertyMediaController : ControllerBase
             propertyId,
             mediaId,
             cancellationToken);
+
+        // Media ids are never reused, so the bytes behind a URL never change:
+        // let phones/browsers/CDNs cache images instead of re-downloading on every scroll.
+        Response.Headers.CacheControl = "public, max-age=604800";
+        Response.Headers.ETag = $"\"{mediaId:N}\"";
 
         return File(
             result.Stream,

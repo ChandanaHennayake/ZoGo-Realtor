@@ -46,7 +46,8 @@ public static class DependencyInjection
         services.AddScoped<IPropertyLegalDetailsRepository, PropertyLegalDetailsRepository>();
         services.AddScoped<IPropertyFeatureRepository, PropertyFeatureRepository>();
         services.AddScoped<IPropertyAmenityRepository, PropertyAmenityRepository>();
-        services.AddScoped<IFileStorageService, CloudflareR2StorageService>();
+        // AmazonS3Client is thread-safe and expensive to build (new TLS pool each time): share one.
+        services.AddSingleton<IFileStorageService, CloudflareR2StorageService>();
         services.AddScoped<IPropertyMediaRepository, PropertyMediaRepository>();
         services.AddScoped<IPropertyDocumentRepository, PropertyDocumentRepository>();
         services.AddScoped<ICommonRepository, CommonRepository>();

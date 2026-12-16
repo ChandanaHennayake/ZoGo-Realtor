@@ -158,11 +158,11 @@ public sealed class PropertyController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.ToUserMessage() });
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { message = ex.ToUserMessage() });
         }
     }
 
@@ -230,7 +230,7 @@ public sealed class PropertyController : ControllerBase
         {
             return Conflict(new
             {
-                message = ex.Message
+                message = ex.ToUserMessage()
             });
         }
     }

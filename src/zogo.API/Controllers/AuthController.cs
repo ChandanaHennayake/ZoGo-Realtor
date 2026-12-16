@@ -39,11 +39,11 @@ public sealed class AuthController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { message = ex.ToUserMessage() });
         }
         catch (ApplicationException ex)
         {
-            return Conflict(new { message = ex.Message });
+            return Conflict(new { message = ex.ToUserMessage() });
         }
     }
 
@@ -65,11 +65,11 @@ public sealed class AuthController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return Unauthorized(new { message = ex.ToUserMessage() });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { message = ex.ToUserMessage() });
         }
     }
 

@@ -36,20 +36,20 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ValidationException ex)
         {
             var errors = ex.Errors.Values.SelectMany(x => x).ToList();
-            return BadRequest(ApiResponse.Fail(ex.Message, errors));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage(), errors));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -79,11 +79,11 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -125,11 +125,11 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -151,11 +151,11 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -176,11 +176,11 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -202,11 +202,11 @@ public sealed class PropertyVisitController : ControllerBase
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 

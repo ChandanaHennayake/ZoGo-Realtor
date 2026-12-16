@@ -35,7 +35,7 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -53,7 +53,7 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -71,7 +71,7 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -97,19 +97,19 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -135,23 +135,23 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -188,23 +188,23 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(ApiResponse.Fail(ex.Message));
+            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -222,7 +222,7 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 
@@ -242,7 +242,7 @@ public sealed class AgentController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 

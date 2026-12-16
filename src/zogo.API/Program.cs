@@ -5,7 +5,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
+using System.IO.Compression;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
+
 using Serilog;
+
+using zogo.API.Middleware;
+using zogo.Application.Common;
 
 using zogo.Application;
 using zogo.Infrastructure;
@@ -35,6 +44,38 @@ builder.Host.UseSerilog((context, services, configuration) =>
 // Controllers & CORS
 // ------------------------------------------------------------
 builder.Services.AddControllers();
+
+// Return model-binding / validation failures in the standard ApiResponse envelope
+// with readable, field-level messages instead of raw ProblemDetails.
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0)
+            .SelectMany(entry => entry.Value!.Errors.Select(error =>
+                !string.IsNullOrWhiteSpace(error.ErrorMessage) && error.Exception is null
+                    ? error.ErrorMessage
+                    : $"Please enter a valid value for {Humanize(entry.Key)}."))
+            .Distinct()
+            .ToList();
+
+        return new BadRequestObjectResult(
+            ApiResponse.Fail("Please check the highlighted details and try again.", errors));
+    };
+});
+
+// ------------------------------------------------------------
+// Response compression (big win for JSON lists on mobile networks)
+// ------------------------------------------------------------
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 
 builder.Services.AddCors(options =>
 {
@@ -139,6 +180,35 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // ------------------------------------------------------------
+// Friendly error handling — must be first so it wraps everything
+// ------------------------------------------------------------
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseResponseCompression();
+
+// Give empty framework responses (401/403/404/405…) a readable JSON body
+app.UseStatusCodePages(async statusContext =>
+{
+    var response = statusContext.HttpContext.Response;
+    var message = response.StatusCode switch
+    {
+        StatusCodes.Status401Unauthorized => "Your session has expired. Please sign in again.",
+        StatusCodes.Status403Forbidden => "You don't have permission to perform this action.",
+        StatusCodes.Status404NotFound => "The item you requested could not be found.",
+        StatusCodes.Status405MethodNotAllowed => "This action is not supported.",
+        StatusCodes.Status413PayloadTooLarge => "The file is too large. Please choose a smaller file.",
+        StatusCodes.Status415UnsupportedMediaType => "This file type is not supported.",
+        StatusCodes.Status429TooManyRequests => "Too many requests. Please wait a moment and try again.",
+        >= 500 => "Something went wrong on our side. Please try again shortly.",
+        _ => "We couldn't complete your request. Please try again."
+    };
+
+    response.ContentType = "application/json";
+    await response.WriteAsync(JsonSerializer.Serialize(
+        ApiResponse.Fail(message),
+        new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+});
+
+// ------------------------------------------------------------
 // Swagger
 // ------------------------------------------------------------
 if (app.Environment.IsDevelopment() ||
@@ -175,5 +245,13 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+static string Humanize(string key)
+{
+    var name = key.Split('.').Last().TrimStart('$');
+    if (string.IsNullOrWhiteSpace(name)) return "this field";
+    var spaced = System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z0-9])([A-Z])", " $1");
+    return spaced.ToLowerInvariant();
+}
 
 public partial class Program;

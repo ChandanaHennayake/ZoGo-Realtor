@@ -5,13 +5,13 @@ public class ValidationException : ApplicationException
     public IReadOnlyDictionary<string, string[]> Errors { get; }
 
     public ValidationException(IDictionary<string, string[]> errors)
-        : base("One or more validation errors occurred.")
+        : base("Please check the highlighted details and try again.")
     {
         Errors = new Dictionary<string, string[]>(errors);
     }
 
     public ValidationException(string propertyName, string errorMessage)
-        : base("One or more validation errors occurred.")
+        : base("Please check the highlighted details and try again.")
     {
         Errors = new Dictionary<string, string[]>
         {
