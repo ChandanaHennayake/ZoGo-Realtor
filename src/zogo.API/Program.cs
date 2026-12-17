@@ -43,7 +43,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 // ------------------------------------------------------------
 // Controllers & CORS
 // ------------------------------------------------------------
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<zogo.API.Filters.ValidationFilter>());
 
 // Return model-binding / validation failures in the standard ApiResponse envelope
 // with readable, field-level messages instead of raw ProblemDetails.

@@ -56,6 +56,11 @@ public sealed class AdminConfigurationService : IAdminConfigurationService
             throw new ArgumentException("Configuration key is required.", nameof(key));
         if (string.IsNullOrWhiteSpace(request.ConfigValue))
             throw new ArgumentException("Configuration value is required.", nameof(request));
+        if (!System.Text.RegularExpressions.Regex.IsMatch(key.Trim(), "^[A-Za-z0-9_.]{2,50}$"))
+            throw new ArgumentException("Setting keys must be 2-50 letters, numbers, dots or underscores (e.g. MAX_PHOTOS).", nameof(key));
+        if (string.Equals(key.Trim(), ProtectedSequenceKey, StringComparison.OrdinalIgnoreCase) &&
+            (!long.TryParse(request.ConfigValue.Trim(), out var sequence) || sequence < 0))
+            throw new ArgumentException("The property reference sequence must be a whole number (0 or more).", nameof(request));
 
         var item = await _repository.UpsertAsync(
             key.Trim(),

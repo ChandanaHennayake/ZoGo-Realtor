@@ -273,6 +273,32 @@ public sealed class AuthenticationService : IAuthenticationService
     }
 
 
+    public async Task ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var localProvider = await _userRepository.GetLocalProviderAsync(userId, cancellationToken)
+            ?? throw new InvalidOperationException(
+                "This account signs in with Google, so it has no password to change.");
+
+        if (string.IsNullOrWhiteSpace(localProvider.PasswordHash) ||
+            !_passwordService.VerifyPassword(request.CurrentPassword, localProvider.PasswordHash))
+        {
+            throw new ArgumentException("Your current password is incorrect.");
+        }
+
+        if (_passwordService.VerifyPassword(request.NewPassword, localProvider.PasswordHash))
+        {
+            throw new ArgumentException("Your new password must be different from your current password.");
+        }
+
+        localProvider.ChangePasswordHash(_passwordService.HashPassword(request.NewPassword));
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<AuthenticationResponse> GoogleLoginAsync(
         GoogleLoginRequest request,
         CancellationToken cancellationToken = default)

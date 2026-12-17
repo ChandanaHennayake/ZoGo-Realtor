@@ -64,18 +64,41 @@ public sealed class AdminMasterService : IAdminMasterService
     public Task<SimpleMasterResponse> CreatePropertyStatusAsync(UpsertSimpleMasterRequest request, CancellationToken cancellationToken = default) =>
         _repository.CreatePropertyStatusAsync(request, cancellationToken);
 
-    public async Task<SimpleMasterResponse> UpdatePropertyStatusAsync(short id, UpsertSimpleMasterRequest request, CancellationToken cancellationToken = default) =>
-        await _repository.UpdatePropertyStatusAsync(id, request, cancellationToken)
-        ?? throw new NotFoundException("PropertyStatus", id);
+    public async Task<SimpleMasterResponse> UpdatePropertyStatusAsync(short id, UpsertSimpleMasterRequest request, CancellationToken cancellationToken = default)
+    {
+        var existing = await FindPropertyStatusAsync(id, cancellationToken);
+        if (IsWorkflowStatus(existing.Code))
+        {
+            if (!string.Equals(existing.Code, request.Code?.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"The code of '{existing.Name}' can't be changed because the listing approval workflow depends on it. You can still rename it.");
+            if (!request.IsActive)
+                throw new InvalidOperationException(
+                    $"'{existing.Name}' is a core workflow status and must stay active.");
+        }
+
+        return await _repository.UpdatePropertyStatusAsync(id, request, cancellationToken)
+            ?? throw new NotFoundException("PropertyStatus", id);
+    }
 
     public async Task SetPropertyStatusActiveAsync(short id, bool isActive, CancellationToken cancellationToken = default)
     {
+        var existing = await FindPropertyStatusAsync(id, cancellationToken);
+        if (!isActive && IsWorkflowStatus(existing.Code))
+            throw new InvalidOperationException(
+                $"'{existing.Name}' is a core workflow status and must stay active.");
+
         if (!await _repository.SetPropertyStatusActiveAsync(id, isActive, cancellationToken))
             throw new NotFoundException("PropertyStatus", id);
     }
 
     public async Task DeletePropertyStatusAsync(short id, CancellationToken cancellationToken = default)
     {
+        var existing = await FindPropertyStatusAsync(id, cancellationToken);
+        if (IsWorkflowStatus(existing.Code))
+            throw new InvalidOperationException(
+                $"'{existing.Name}' is a core workflow status and can't be deleted.");
+
         if (!await _repository.DeletePropertyStatusAsync(id, cancellationToken))
             throw new NotFoundException("PropertyStatus", id);
     }
@@ -254,5 +277,25 @@ public sealed class AdminMasterService : IAdminMasterService
     {
         if (!await _repository.DeleteCondominiumAsync(id, cancellationToken))
             throw new NotFoundException("Condominium", id);
+    }
+
+    // ------------------------------------------------------------
+    // Workflow protection
+    // ------------------------------------------------------------
+
+    /// <summary>Status codes the listing/approval/sales workflow matches on in code.</summary>
+    private static readonly HashSet<string> WorkflowStatusCodes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DRAFT", "PENDING_APPROVAL", "UNDER_REVIEW", "CHANGES_REQUESTED",
+        "PUBLISHED", "REJECTED", "SOLD", "INACTIVE"
+    };
+
+    private static bool IsWorkflowStatus(string code) => WorkflowStatusCodes.Contains(code);
+
+    private async Task<SimpleMasterResponse> FindPropertyStatusAsync(short id, CancellationToken cancellationToken)
+    {
+        var all = await _repository.GetPropertyStatusesAsync(cancellationToken);
+        return all.FirstOrDefault(x => x.Id == id)
+            ?? throw new NotFoundException("PropertyStatus", id);
     }
 }

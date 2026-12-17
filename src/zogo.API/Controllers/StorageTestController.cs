@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using zogo.Application.Interfaces.Services;
 
@@ -6,6 +6,9 @@ namespace zogo.API.Controllers;
 
 [ApiController]
 [Route("api/v1/test-storage")]
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "ADM,Admin")]
+[zogo.API.Filters.DevelopmentOnly]
+[ApiExplorerSettings(IgnoreApi = true)]
 
 public class StorageTestController : ControllerBase
 {

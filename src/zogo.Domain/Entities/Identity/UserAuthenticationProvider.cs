@@ -1,4 +1,4 @@
-﻿using zogo.Domain.Enums;
+using zogo.Domain.Enums;
 
 namespace zogo.Domain.Entities.Identity;
 
@@ -95,5 +95,15 @@ public class UserAuthenticationProvider
     public void UpdateLastLogin()
     {
         LastLoginAt = DateTime.UtcNow;
+    }
+
+    public void ChangePasswordHash(string passwordHash)
+    {
+        if (Provider != AuthenticationProvider.Local)
+            throw new InvalidOperationException("Only email/password accounts have a password to change.");
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new ArgumentException("Password hash is required.", nameof(passwordHash));
+
+        PasswordHash = passwordHash;
     }
 }

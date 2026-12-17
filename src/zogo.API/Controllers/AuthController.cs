@@ -1,4 +1,7 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using zogo.Application.Common;
 using zogo.Application.DTOs.Authentication;
 using zogo.Application.Interfaces.Services;
 
@@ -85,5 +88,33 @@ public sealed class AuthController : ControllerBase
                 cancellationToken);
 
         return Ok(response);
+    }
+
+    /// <summary>Lets any signed-in email/password user (including admins) change their password.</summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var raw = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!Guid.TryParse(raw, out var userId))
+        {
+            return Unauthorized(ApiResponse.Fail("Your session has expired. Please sign in again."));
+        }
+
+        try
+        {
+            await _authenticationService.ChangePasswordAsync(userId, request, cancellationToken);
+            return Ok(ApiResponse.Ok("Your password has been changed."));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
+        }
+        catch (InvalidOperationException ex) when (!ex.IsInfrastructureFailure())
+        {
+            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
+        }
     }
 }

@@ -83,7 +83,9 @@ public sealed class AdminConfigurationController : ControllerBase
         }
     }
 
+    // Wipes ALL users and properties. Never available in production.
     [HttpPost("reset-test-data")]
+    [zogo.API.Filters.DevelopmentOnly]
     public async Task<IActionResult> ResetTestData(CancellationToken cancellationToken)
     {
         await _configurationService.ResetTestDataAsync(cancellationToken);

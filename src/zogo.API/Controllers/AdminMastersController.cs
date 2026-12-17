@@ -307,7 +307,7 @@ public sealed class AdminMastersController : ControllerBase
         {
             return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (!ex.IsInfrastructureFailure())
         {
             return Conflict(ApiResponse.Fail(ex.ToUserMessage()));
         }
@@ -330,7 +330,7 @@ public sealed class AdminMastersController : ControllerBase
         {
             return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (!ex.IsInfrastructureFailure())
         {
             return Conflict(ApiResponse.Fail(ex.ToUserMessage()));
         }

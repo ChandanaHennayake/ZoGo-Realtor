@@ -652,6 +652,9 @@ public sealed class AdminMasterRepository : IAdminMasterRepository
     public async Task<AdminCondominiumResponse> CreateCondominiumAsync(UpsertCondominiumRequest request, CancellationToken cancellationToken = default)
     {
         var name = request.Name.Trim();
+        if (request.DistrictId.HasValue &&
+            !await _context.Districts.AnyAsync(d => d.Id == request.DistrictId.Value, cancellationToken))
+            throw new ArgumentException("Please select a valid district.");
         if (await _context.Condominiums.AnyAsync(x => x.Name.ToLower() == name.ToLower(), cancellationToken))
             throw new InvalidOperationException($"Condominium '{name}' already exists.");
 
@@ -691,6 +694,9 @@ public sealed class AdminMasterRepository : IAdminMasterRepository
         var name = request.Name.Trim();
         if (await _context.Condominiums.AnyAsync(x => x.Id != id && x.Name.ToLower() == name.ToLower(), cancellationToken))
             throw new InvalidOperationException($"Condominium '{name}' already exists.");
+        if (request.DistrictId.HasValue &&
+            !await _context.Districts.AnyAsync(d => d.Id == request.DistrictId.Value, cancellationToken))
+            throw new ArgumentException("Please select a valid district.");
 
         entity.Update(
             name,

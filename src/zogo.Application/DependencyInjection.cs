@@ -1,4 +1,9 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using zogo.Application.DTOs.Admin;
+using zogo.Application.DTOs.Authentication;
+using zogo.Application.Validators.Admin;
+using zogo.Application.Validators.Authentication;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
 using zogo.Application.Services;
@@ -46,6 +51,14 @@ public static class DependencyInjection
         services.AddScoped<IPropertyOfferService, PropertyOfferService>();
         services.AddScoped<IPropertyTransactionService, PropertyTransactionService>();
         services.AddScoped<IUserNotificationService, UserNotificationService>();
+
+        // Request validators (run automatically by the API ValidationFilter)
+        services.AddSingleton<IValidator<UpsertSimpleMasterRequest>, UpsertSimpleMasterRequestValidator>();
+        services.AddSingleton<IValidator<UpsertOrderedMasterRequest>, UpsertOrderedMasterRequestValidator>();
+        services.AddSingleton<IValidator<UpsertCategorizedMasterRequest>, UpsertCategorizedMasterRequestValidator>();
+        services.AddSingleton<IValidator<UpsertCondominiumRequest>, UpsertCondominiumRequestValidator>();
+        services.AddSingleton<IValidator<UpsertSystemConfigRequest>, UpsertSystemConfigRequestValidator>();
+        services.AddSingleton<IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
 
         return services;
     }
