@@ -8,6 +8,7 @@ using zogo.Application.Interfaces.Services;
 namespace zogo.API.Controllers;
 
 [ApiController]
+[zogo.API.Filters.InvalidatesLookups]
 [Route("api/v1/admin/configurations")]
 [Authorize(Roles = "ADM,Admin")]
 public sealed class AdminConfigurationController : ControllerBase

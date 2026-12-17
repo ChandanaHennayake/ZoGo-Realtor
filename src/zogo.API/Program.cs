@@ -43,6 +43,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 // ------------------------------------------------------------
 // Controllers & CORS
 // ------------------------------------------------------------
+builder.Services.AddSingleton<zogo.API.Filters.LookupCache>();
 builder.Services.AddControllers(options => options.Filters.Add<zogo.API.Filters.ValidationFilter>());
 
 // Return model-binding / validation failures in the standard ApiResponse envelope

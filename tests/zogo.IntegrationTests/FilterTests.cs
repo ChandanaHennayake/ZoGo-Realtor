@@ -76,6 +76,53 @@ public class FilterTests
         else Assert.Null(context.Result);
     }
 
+    private static ActionExecutingContext LookupContext(IServiceProvider services, string method, string path)
+    {
+        var http = new DefaultHttpContext { RequestServices = services };
+        http.Request.Method = method;
+        http.Request.Path = path;
+        return new ActionExecutingContext(new ActionContext(http, new RouteData(), new ActionDescriptor()),
+            new List<IFilterMetadata>(), new Dictionary<string, object?>(), controller: null!);
+    }
+
+    private static Task<ActionExecutedContext> Run(ActionExecutingContext ctx, IActionResult result, Action onRun) => Task.FromResult(
+        new ActionExecutedContext(ctx, new List<IFilterMetadata>(), controller: null!) { Result = result }).ContinueWith(t => { onRun(); return t.Result; });
+
+    [Fact]
+    public async Task Lookup_lists_are_served_from_memory_after_first_request()
+    {
+        var services = new ServiceCollection().AddSingleton<LookupCache>().BuildServiceProvider();
+        var filter = new CachedLookupAttribute();
+        var calls = 0;
+
+        var first = LookupContext(services, "GET", "/api/v1/common/districts");
+        await filter.OnActionExecutionAsync(first, () => Run(first, new OkObjectResult(new[] { "Colombo" }), () => calls++));
+
+        var second = LookupContext(services, "GET", "/api/v1/common/districts");
+        await filter.OnActionExecutionAsync(second, () => Run(second, new OkObjectResult(Array.Empty<string>()), () => calls++));
+
+        Assert.Equal(1, calls);
+        var cached = Assert.IsType<ObjectResult>(second.Result);
+        Assert.Equal(new[] { "Colombo" }, cached.Value);
+    }
+
+    [Fact]
+    public async Task Successful_master_change_clears_lookup_cache_but_failed_one_does_not()
+    {
+        var services = new ServiceCollection().AddSingleton<LookupCache>().BuildServiceProvider();
+        var cache = services.GetRequiredService<LookupCache>();
+        var filter = new InvalidatesLookupsAttribute();
+
+        cache.Set("/api/v1/common/amenities", "x", 200);
+        var failed = LookupContext(services, "POST", "/api/v1/admin/masters/amenities");
+        await filter.OnActionExecutionAsync(failed, () => Run(failed, new BadRequestObjectResult("bad"), () => { }));
+        Assert.Equal(1, cache.Count);
+
+        var ok = LookupContext(services, "POST", "/api/v1/admin/masters/amenities");
+        await filter.OnActionExecutionAsync(ok, () => Run(ok, new OkObjectResult("created"), () => { }));
+        Assert.Equal(0, cache.Count);
+    }
+
     private sealed class FakeEnv : IWebHostEnvironment
     {
         public string EnvironmentName { get; set; } = "Production";

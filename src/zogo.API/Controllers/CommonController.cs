@@ -6,6 +6,7 @@ using zogo.Application.Interfaces.Services;
 namespace zogo.API.Controllers;
 
 [ApiController]
+[zogo.API.Filters.CachedLookup]
 [Route("api/v1/common")]
 [AllowAnonymous]
 public class CommonController : ControllerBase
