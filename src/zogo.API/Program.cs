@@ -44,6 +44,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 // Controllers & CORS
 // ------------------------------------------------------------
 builder.Services.AddSingleton<zogo.API.Filters.LookupCache>();
+builder.Services.AddZogoRateLimiting();
 builder.Services.AddControllers(options => options.Filters.Add<zogo.API.Filters.ValidationFilter>());
 
 // Return model-binding / validation failures in the standard ApiResponse envelope
@@ -229,6 +230,7 @@ app.UseCors("AllowAll");
 // ------------------------------------------------------------
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // ------------------------------------------------------------
 // Controllers
@@ -242,6 +244,8 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<zogo.Infrastructure.Persistence.ApplicationDbContext>();
     await dbContext.Database.ExecuteSqlRawAsync(
         """ALTER TABLE "Properties" ADD COLUMN IF NOT EXISTS "ViewCount" integer NOT NULL DEFAULT 0;""");
+    await dbContext.Database.ExecuteSqlRawAsync(
+        zogo.Infrastructure.Persistence.Configurations.Agent.AgentApplicationConfiguration.CreateTableSql);
     await zogo.Infrastructure.Persistence.MasterDataSeeder.SeedAsync(dbContext);
 }
 

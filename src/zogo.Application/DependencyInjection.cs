@@ -16,6 +16,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IAgentApplicationService, AgentApplicationService>();
 
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<IPropertyReapprovalService, PropertyReapprovalService>();
@@ -59,6 +60,9 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<UpsertCondominiumRequest>, UpsertCondominiumRequestValidator>();
         services.AddSingleton<IValidator<UpsertSystemConfigRequest>, UpsertSystemConfigRequestValidator>();
         services.AddSingleton<IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.SubmitAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.SubmitAgentApplicationRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.ApproveAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.ApproveAgentApplicationRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.RejectAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.RejectAgentApplicationRequestValidator>();
 
         return services;
     }

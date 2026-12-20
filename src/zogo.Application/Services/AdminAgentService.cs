@@ -1,4 +1,4 @@
-﻿using zogo.Application.Constants;
+using zogo.Application.Constants;
 using zogo.Application.DTOs.Agent;
 using zogo.Application.Exceptions;
 using zogo.Application.Interfaces.Repositories;
@@ -30,9 +30,20 @@ public sealed class AdminAgentService : IAdminAgentService
         _unitOfWork = unitOfWork;
     }
 
+    public Task<AgentResponse> CreateAgentAsync(
+        CreateAgentRequest request,
+        Guid? adminUserId,
+        CancellationToken cancellationToken = default) =>
+        CreateAgentAsync(request, adminUserId, null, cancellationToken);
+
+    /// <param name="passwordHash">
+    /// Password the applicant chose (already hashed). Used only when a new user
+    /// account is created; existing users keep their current password.
+    /// </param>
     public async Task<AgentResponse> CreateAgentAsync(
         CreateAgentRequest request,
         Guid? adminUserId,
+        string? passwordHash,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -95,9 +106,9 @@ public sealed class AdminAgentService : IAdminAgentService
                 request.PhoneNumber);
 
             // Create default local authentication provider so agent can log in
-            var defaultPassword = "Agent@" + Guid.NewGuid().ToString("N")[..6];
-            var passwordHash = _passwordService.HashPassword(defaultPassword);
-            var authProvider = UserAuthenticationProvider.CreateLocal(user.Id, normalizedEmail, passwordHash);
+            var hash = passwordHash
+                ?? _passwordService.HashPassword("Agent@" + Guid.NewGuid().ToString("N")[..6]);
+            var authProvider = UserAuthenticationProvider.CreateLocal(user.Id, normalizedEmail, hash);
             user.AddAuthenticationProvider(authProvider);
 
             await _userRepository.AddAsync(user, cancellationToken);

@@ -91,6 +91,8 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
     // =========================================================
 
     public DbSet<AgentProfile> AgentProfiles => Set<AgentProfile>();
+
+    public DbSet<AgentApplication> AgentApplications => Set<AgentApplication>();
     public DbSet<AgentDistrict> AgentDistricts => Set<AgentDistrict>();
     public DbSet<AgentNotification> AgentNotifications => Set<AgentNotification>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
