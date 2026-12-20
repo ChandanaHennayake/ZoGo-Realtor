@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<IGoogleAuthenticationService, GoogleAuthenticationService>();
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddMemoryCache();
+        services.AddScoped<IUserAccessService, zogo.Infrastructure.Auth.UserAccessService>();
+        services.AddScoped<IAdminUserService, zogo.Infrastructure.Services.AdminUserService>();
         services.AddScoped<IPropertyRepository, PropertyRepository>();
         services.AddScoped<IApartmentDetailsRepository, ApartmentDetailsRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

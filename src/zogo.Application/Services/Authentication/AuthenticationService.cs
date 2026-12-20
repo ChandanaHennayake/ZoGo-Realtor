@@ -17,6 +17,7 @@ public sealed class AuthenticationService : IAuthenticationService
     private readonly IGoogleAuthenticationService _googleAuthenticationService;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly IUserAccessService _userAccessService;
 
     public AuthenticationService(
         IUserRepository userRepository,
@@ -26,8 +27,10 @@ public sealed class AuthenticationService : IAuthenticationService
         IUnitOfWork unitOfWork,
         IGoogleAuthenticationService googleAuthenticationService,
         IJwtTokenService jwtTokenService,
-        IRefreshTokenRepository refreshTokenRepository)
+        IRefreshTokenRepository refreshTokenRepository,
+        IUserAccessService userAccessService)
     {
+        _userAccessService = userAccessService;
         _userRepository = userRepository;
         _roleRepository = roleRepository;
         _agreementRepository = agreementRepository;
@@ -218,10 +221,18 @@ public sealed class AuthenticationService : IAuthenticationService
                 "Incorrect password. Please verify and try again.");
         }
 
-        // 6. Get user roles
+        // 6. Account must be active (admins can deactivate users and agents)
+        var access = await _userAccessService.CheckAsync(user.Id, cancellationToken);
+        if (!access.Allowed)
+        {
+            throw new UnauthorizedAccessException(access.Message);
+        }
+
+        // 7. Get user roles (minus any switched-off role, e.g. a deactivated agent)
         var roles = user.UserRoles
             .Where(x => x.Role is not null)
             .Select(x => x.Role.Code)
+            .Where(code => !access.RevokedRoles.Contains(code))
             .ToList();
 
         // 7. Generate access token
@@ -402,9 +413,16 @@ public sealed class AuthenticationService : IAuthenticationService
         // 4. Get roles
         // =========================================================
 
+        var googleAccess = await _userAccessService.CheckAsync(user.Id, cancellationToken);
+        if (!googleAccess.Allowed)
+        {
+            throw new UnauthorizedAccessException(googleAccess.Message);
+        }
+
         var roles = user.UserRoles
             .Where(x => x.Role is not null)
             .Select(x => x.Role.Code)
+            .Where(code => !googleAccess.RevokedRoles.Contains(code))
             .ToList();
 
         // =========================================================

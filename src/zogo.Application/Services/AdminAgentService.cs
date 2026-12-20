@@ -15,14 +15,17 @@ public sealed class AdminAgentService : IAdminAgentService
     private readonly IRoleRepository _roleRepository;
     private readonly IPasswordService _passwordService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IUserAccessService _userAccessService;
 
     public AdminAgentService(
         IAgentRepository agentRepository,
         IUserRepository userRepository,
         IRoleRepository roleRepository,
         IPasswordService passwordService,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IUserAccessService userAccessService)
     {
+        _userAccessService = userAccessService;
         _agentRepository = agentRepository;
         _userRepository = userRepository;
         _roleRepository = roleRepository;
@@ -234,6 +237,7 @@ public sealed class AdminAgentService : IAdminAgentService
 
         agent.Activate();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        _userAccessService.Invalidate(agent.UserId);
 
         return MapToAgentResponse(agent);
     }
@@ -246,6 +250,7 @@ public sealed class AdminAgentService : IAdminAgentService
 
         agent.Deactivate();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        _userAccessService.Invalidate(agent.UserId); // takes effect on the agent's next request
 
         return MapToAgentResponse(agent);
     }

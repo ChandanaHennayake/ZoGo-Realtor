@@ -163,6 +163,55 @@ builder.Services
                 // Small tolerance for server clock differences
                 ClockSkew = TimeSpan.FromSeconds(30)
             };
+
+        // Re-check the account on every request so deactivated users and
+        // agents lose access immediately, not only when their token expires.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+                var raw = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal?.FindFirstValue("sub");
+                if (!Guid.TryParse(raw, out var userId))
+                {
+                    return;
+                }
+
+                var access = context.HttpContext.RequestServices
+                    .GetRequiredService<zogo.Application.Interfaces.Services.IUserAccessService>();
+                var result = await access.CheckAsync(userId, context.HttpContext.RequestAborted);
+
+                if (!result.Allowed)
+                {
+                    context.HttpContext.Items["auth-denied-message"] = result.Message;
+                    context.Fail(result.Message ?? "Account deactivated.");
+                    return;
+                }
+
+                if (result.RevokedRoles.Count > 0 && principal?.Identity is ClaimsIdentity identity)
+                {
+                    foreach (var claim in identity.FindAll(ClaimTypes.Role).Where(c => result.RevokedRoles.Contains(c.Value)).ToList())
+                    {
+                        identity.RemoveClaim(claim);
+                    }
+                }
+            },
+            OnChallenge = async context =>
+            {
+                if (context.HttpContext.Items["auth-denied-message"] is string message)
+                {
+                    context.HandleResponse();
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        message,
+                        code = zogo.Application.Interfaces.Services.UserAccessResult.DeactivatedCode
+                    });
+                }
+            }
+        };
     });
 
 // ------------------------------------------------------------
