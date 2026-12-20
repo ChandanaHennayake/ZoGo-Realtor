@@ -9,6 +9,9 @@ public sealed class PropertyTransactionConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<PropertyTransaction> builder)
     {
         builder.ToTable("PropertyTransactions");
+        builder.Property(x => x.BonusRate).HasColumnType("numeric(9,6)").HasDefaultValue(0m);
+        builder.Property(x => x.BonusAmount).HasColumnType("numeric(18,2)").HasDefaultValue(0m);
+        builder.Property(x => x.AgentTierCode).HasMaxLength(30);
 
         builder.HasKey(x => x.Id);
 

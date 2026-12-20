@@ -17,6 +17,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IAgentApplicationService, AgentApplicationService>();
+        services.AddScoped<IAgentLoyaltyService, AgentLoyaltyService>();
+        services.AddScoped<IAgentReviewService, AgentReviewService>();
 
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<IPropertyReapprovalService, PropertyReapprovalService>();
@@ -63,6 +65,10 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.SubmitAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.SubmitAgentApplicationRequestValidator>();
         services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.ApproveAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.ApproveAgentApplicationRequestValidator>();
         services.AddSingleton<IValidator<zogo.Application.DTOs.AgentApplications.RejectAgentApplicationRequest>, zogo.Application.Validators.AgentApplications.RejectAgentApplicationRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentLoyalty.SubmitAgentReviewRequest>, zogo.Application.Validators.AgentLoyalty.SubmitAgentReviewRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentLoyalty.UpdateAgentTierRequest>, zogo.Application.Validators.AgentLoyalty.UpdateAgentTierRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentLoyalty.AdjustAgentPointsRequest>, zogo.Application.Validators.AgentLoyalty.AdjustAgentPointsRequestValidator>();
+        services.AddSingleton<IValidator<zogo.Application.DTOs.AgentLoyalty.AgentPointsRules>, zogo.Application.Validators.AgentLoyalty.AgentPointsRulesValidator>();
 
         return services;
     }

@@ -46,6 +46,7 @@ public sealed class AgentRepository : IAgentRepository
         return await _context.AgentProfiles
             .Include(x => x.User)
             .Include(x => x.City)
+            .Include(x => x.Tier)
             .Include(x => x.AgentDistricts)
                 .ThenInclude(x => x.District)
             .FirstOrDefaultAsync(x => x.Id == agentProfileId, cancellationToken);
@@ -56,6 +57,7 @@ public sealed class AgentRepository : IAgentRepository
         return await _context.AgentProfiles
             .Include(x => x.User)
             .Include(x => x.City)
+            .Include(x => x.Tier)
             .Include(x => x.AgentDistricts)
                 .ThenInclude(x => x.District)
             .FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
@@ -66,6 +68,7 @@ public sealed class AgentRepository : IAgentRepository
         return await _context.AgentProfiles
             .Include(x => x.User)
             .Include(x => x.City)
+            .Include(x => x.Tier)
             .Include(x => x.AgentDistricts)
                 .ThenInclude(x => x.District)
             .OrderByDescending(x => x.CreatedAt)

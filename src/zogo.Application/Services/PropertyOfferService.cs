@@ -15,14 +15,20 @@ public sealed class PropertyOfferService : IPropertyOfferService
     private readonly IBuyerPropertyInteractionRepository _interactionRepository;
     private readonly IUserNotificationRepository _notificationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IAgentLoyaltyService _loyalty;
+    private readonly IAgentLoyaltyRepository _loyaltyRepository;
 
     public PropertyOfferService(
         IPropertyOfferRepository offerRepository,
         IPropertyRepository propertyRepository,
         IBuyerPropertyInteractionRepository interactionRepository,
         IUserNotificationRepository notificationRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IAgentLoyaltyService loyalty,
+        IAgentLoyaltyRepository loyaltyRepository)
     {
+        _loyalty = loyalty;
+        _loyaltyRepository = loyaltyRepository;
         _offerRepository = offerRepository;
         _propertyRepository = propertyRepository;
         _interactionRepository = interactionRepository;
@@ -139,6 +145,10 @@ public sealed class PropertyOfferService : IPropertyOfferService
 
         offer.Accept(request?.SellerNotes);
         await _offerRepository.UpdateAsync(offer, cancellationToken);
+
+        // Reward the agent who handled this buyer's visit.
+        var visitAgent = await _loyaltyRepository.GetVisitAgentAsync(offer.PropertyId, offer.BuyerId, cancellationToken);
+        await _loyalty.AwardAsync(visitAgent, zogo.Domain.Entities.Agent.AgentPointEntry.OfferAccepted, offer.Id.ToString(), cancellationToken: cancellationToken);
 
         // Complete the winning buyer interaction and mark property Sold
         var interaction = await _interactionRepository.GetAsync(offer.BuyerId, offer.PropertyId, cancellationToken);

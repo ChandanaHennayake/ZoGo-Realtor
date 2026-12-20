@@ -9,5 +9,9 @@ public sealed class PropertyAgentResponse
     public string? Email { get; set; }
     public short DistrictId { get; set; }
     public string? DistrictName { get; set; }
+    public decimal RatingAverage { get; set; }
+    public int RatingCount { get; set; }
+    public string? TierName { get; set; }
+    public string? TierColor { get; set; }
 }
 

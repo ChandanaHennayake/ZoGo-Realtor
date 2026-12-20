@@ -246,6 +246,8 @@ using (var scope = app.Services.CreateScope())
         """ALTER TABLE "Properties" ADD COLUMN IF NOT EXISTS "ViewCount" integer NOT NULL DEFAULT 0;""");
     await dbContext.Database.ExecuteSqlRawAsync(
         zogo.Infrastructure.Persistence.Configurations.Agent.AgentApplicationConfiguration.CreateTableSql);
+    await dbContext.Database.ExecuteSqlRawAsync(
+        zogo.Infrastructure.Persistence.Configurations.Agent.AgentLoyaltySchema.Sql);
     await zogo.Infrastructure.Persistence.MasterDataSeeder.SeedAsync(dbContext);
 }
 

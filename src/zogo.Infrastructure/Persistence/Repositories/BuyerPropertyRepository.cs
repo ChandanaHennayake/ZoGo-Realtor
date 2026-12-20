@@ -263,6 +263,7 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
         var assignedAgent = await _context.AgentProfiles
             .AsNoTracking()
             .Include(a => a.User)
+            .Include(a => a.Tier)
             .Where(a => a.IsActive && a.AgentDistricts.Any(ad => ad.DistrictId == p.DistrictId))
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -387,6 +388,7 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
         var assignedAgent = await _context.AgentProfiles
             .AsNoTracking()
             .Include(a => a.User)
+            .Include(a => a.Tier)
             .Where(a => a.IsActive && a.AgentDistricts.Any(ad => ad.DistrictId == p.DistrictId))
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -407,7 +409,11 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
             PhoneNumber = assignedAgent.User.PhoneNumber,
             Email = assignedAgent.User.Email,
             DistrictId = p.DistrictId,
-            DistrictName = district?.Name
+            DistrictName = district?.Name,
+            RatingAverage = assignedAgent.RatingAverage,
+            RatingCount = assignedAgent.RatingCount,
+            TierName = assignedAgent.Tier?.Name,
+            TierColor = assignedAgent.Tier?.Color
         };
     }
 }

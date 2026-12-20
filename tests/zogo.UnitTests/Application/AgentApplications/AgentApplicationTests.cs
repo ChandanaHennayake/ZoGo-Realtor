@@ -203,7 +203,7 @@ public class AgentApplicationServiceTests
             var name = method!.Name;
             _calls.Add(name);
             Args[name] = args ?? [];
-            if (name == "AddAsync") Added.Add(args![0]);
+            if (name.StartsWith("Add") && name.EndsWith("Async") && args is { Length: > 0 }) Added.Add(args[0]);
 
             if (name == "HashPassword") return $"HASH({args![0]})";
             if (name == "VerifyPassword") return false;

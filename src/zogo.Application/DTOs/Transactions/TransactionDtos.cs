@@ -60,6 +60,10 @@ public sealed class TransactionResponse
     public decimal AgreedPrice { get; set; }
     public decimal CommissionRate { get; set; }
     public decimal CommissionAmount { get; set; }
+    public decimal BonusRate { get; set; }
+    public decimal BonusAmount { get; set; }
+    public string? AgentTierCode { get; set; }
+    public decimal TotalCommission => CommissionAmount + BonusAmount;
 
     public short Status { get; set; }
     public string StatusName { get; set; } = string.Empty;

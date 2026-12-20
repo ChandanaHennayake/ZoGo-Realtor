@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using zogo.Domain.Entities.Agent;
 
@@ -51,6 +51,15 @@ public sealed class AgentProfileConfiguration : IEntityTypeConfiguration<AgentPr
         builder.HasIndex(x => x.CityId);
 
         builder.HasIndex(x => x.IsActive);
+
+        builder.Property(x => x.TierId).HasColumnName("TierId");
+        builder.Property(x => x.TotalPoints).HasColumnName("TotalPoints").HasDefaultValue(0);
+        builder.Property(x => x.RatingAverage).HasColumnName("RatingAverage").HasColumnType("numeric(3,2)").HasDefaultValue(0m);
+        builder.Property(x => x.RatingCount).HasColumnName("RatingCount").HasDefaultValue(0);
+        builder.HasOne(x => x.Tier)
+            .WithMany()
+            .HasForeignKey(x => x.TierId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(x => x.User)
             .WithMany()

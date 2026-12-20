@@ -273,6 +273,13 @@ public sealed class AdminAgentService : IAdminAgentService
                     Name = ad.District?.Name ?? string.Empty
                 })
                 .ToList(),
+            TierId = profile.TierId,
+            TierName = profile.Tier?.Name,
+            TierColor = profile.Tier?.Color,
+            TierBonusPercent = profile.Tier?.BonusPercent ?? 0,
+            TotalPoints = profile.TotalPoints,
+            RatingAverage = profile.RatingAverage,
+            RatingCount = profile.RatingCount,
             IsActive = profile.IsActive,
             CreatedAt = profile.CreatedAt
         };

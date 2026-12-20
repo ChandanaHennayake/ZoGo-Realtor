@@ -20,6 +20,11 @@ public class PropertyTransaction
     public decimal CommissionRate { get; private set; }
     public decimal CommissionAmount { get; private set; }
 
+    /// <summary>Extra tier bonus, as a fraction of the agreed price (0.005 = 0.5%). Set at settlement.</summary>
+    public decimal BonusRate { get; private set; }
+    public decimal BonusAmount { get; private set; }
+    public string? AgentTierCode { get; private set; }
+
     // 1: INITIATED, 2: TITLE_VERIFIED, 3: DEED_SIGNED, 4: SETTLED, 5: CANCELLED
     public short Status { get; private set; }
 
@@ -118,6 +123,18 @@ public class PropertyTransaction
 
         Status = 4; // SETTLED
         ClosingDate = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Records the agent's tier bonus (percent of the agreed price, e.g. 0.5 = 0.5%).</summary>
+    public void ApplyTierBonus(string? tierCode, decimal bonusPercent)
+    {
+        if (bonusPercent < 0 || bonusPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(bonusPercent), "Bonus percent must be between 0 and 100.");
+
+        AgentTierCode = tierCode;
+        BonusRate = Math.Round(bonusPercent / 100m, 6);
+        BonusAmount = Math.Round(AgreedPrice * BonusRate, 2);
         UpdatedAt = DateTime.UtcNow;
     }
 

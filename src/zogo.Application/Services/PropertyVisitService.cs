@@ -14,14 +14,17 @@ public sealed class PropertyVisitService : IPropertyVisitService
     private readonly IAgentRepository _agentRepository;
     private readonly IBuyerPropertyInteractionRepository _interactionRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IAgentLoyaltyService _loyalty;
 
     public PropertyVisitService(
         IPropertyVisitRepository visitRepository,
         IPropertyRepository propertyRepository,
         IAgentRepository agentRepository,
         IBuyerPropertyInteractionRepository interactionRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IAgentLoyaltyService loyalty)
     {
+        _loyalty = loyalty;
         _visitRepository = visitRepository;
         _propertyRepository = propertyRepository;
         _agentRepository = agentRepository;
@@ -153,6 +156,7 @@ public sealed class PropertyVisitService : IPropertyVisitService
             throw new NotFoundException("PropertyVisit", visitId);
 
         visit.Complete(request.Notes);
+        await _loyalty.AwardAsync(visit.AssignedAgentId, zogo.Domain.Entities.Agent.AgentPointEntry.VisitCompleted, visit.Id.ToString(), cancellationToken: cancellationToken);
 
         // Update interaction to Visited (3)
         var interaction = await _interactionRepository.GetAsync(visit.BuyerId, visit.PropertyId, cancellationToken);

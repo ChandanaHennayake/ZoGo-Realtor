@@ -13,13 +13,16 @@ public sealed class PropertyTransactionService : IPropertyTransactionService
     private readonly IPropertyRepository _propertyRepository;
     private readonly IUserNotificationRepository _notificationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IAgentLoyaltyService _loyalty;
 
     public PropertyTransactionService(
         IPropertyTransactionRepository transactionRepository,
         IPropertyRepository propertyRepository,
         IUserNotificationRepository notificationRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IAgentLoyaltyService loyalty)
     {
+        _loyalty = loyalty;
         _transactionRepository = transactionRepository;
         _propertyRepository = propertyRepository;
         _notificationRepository = notificationRepository;
@@ -187,6 +190,22 @@ public sealed class PropertyTransactionService : IPropertyTransactionService
 
         await _notificationRepository.AddAsync(buyerNotif, cancellationToken);
         await _notificationRepository.AddAsync(sellerNotif, cancellationToken);
+
+        // Agent: tier bonus % of the selling amount + loyalty points.
+        if (tx.AgentId is Guid agentUserId)
+        {
+            var tierName = await _loyalty.ApplySaleBonusAsync(tx, cancellationToken);
+            var points = await _loyalty.AwardAsync(agentUserId, zogo.Domain.Entities.Agent.AgentPointEntry.SaleSettled, tx.Id.ToString(), cancellationToken: cancellationToken);
+            var bonusText = tx.BonusAmount > 0 ? $" + {tierName} bonus LKR {tx.BonusAmount:N0}" : string.Empty;
+            await _notificationRepository.AddAsync(UserNotification.Create(
+                agentUserId,
+                "AGENT_SALE_SETTLED",
+                "Sale settled – well done! 🏆",
+                $"'{property?.Title ?? "Property"}' is settled. Commission LKR {tx.CommissionAmount:N0}{bonusText}."
+                    + (points > 0 ? $" You earned {points} points." : string.Empty),
+                tx.Id.ToString(),
+                "Transaction"), cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

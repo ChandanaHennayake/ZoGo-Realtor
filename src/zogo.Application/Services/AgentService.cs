@@ -14,11 +14,14 @@ public sealed class AgentService : IAgentService
 {
     private readonly IAgentRepository _agentRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IAgentLoyaltyService _loyalty;
 
     public AgentService(
         IAgentRepository agentRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IAgentLoyaltyService loyalty)
     {
+        _loyalty = loyalty;
         _agentRepository = agentRepository;
         _unitOfWork = unitOfWork;
     }
@@ -79,6 +82,7 @@ public sealed class AgentService : IAgentService
         if (visit != null && visit.Status != 3 && visit.Status != 4 && visit.Status != 5)
         {
             visit.Complete("Completed on site by agent");
+            await _loyalty.AwardAsync(visit.AssignedAgentId ?? userId, zogo.Domain.Entities.Agent.AgentPointEntry.VisitCompleted, visit.Id.ToString(), cancellationToken: cancellationToken);
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -174,6 +178,7 @@ public sealed class AgentService : IAgentService
         }
 
         interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.DocumentsRequested);
+        await _loyalty.AwardAsync(userId, zogo.Domain.Entities.Agent.AgentPointEntry.DocumentsRequested, $"{property.Id}:{request.BuyerId}", cancellationToken: cancellationToken);
 
         var notesTrimmed = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         var noteSuffix = notesTrimmed != null ? $" Note: {notesTrimmed}" : string.Empty;
@@ -246,6 +251,7 @@ public sealed class AgentService : IAgentService
 
         await _agentRepository.AddOfferAsync(offer, cancellationToken);
         interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferSubmitted);
+        await _loyalty.AwardAsync(userId, zogo.Domain.Entities.Agent.AgentPointEntry.OfferSubmitted, offer.Id.ToString(), cancellationToken: cancellationToken);
 
         var sellerNotif = zogo.Domain.Entities.Notification.UserNotification.Create(
             property.OwnerUserId,

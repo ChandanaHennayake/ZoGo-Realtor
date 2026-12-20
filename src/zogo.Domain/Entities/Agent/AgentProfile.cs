@@ -1,4 +1,4 @@
-﻿using zogo.Domain.Entities.Identity;
+using zogo.Domain.Entities.Identity;
 using zogo.Domain.Entities.Master;
 
 namespace zogo.Domain.Entities.Agent;
@@ -17,6 +17,14 @@ public class AgentProfile
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
+
+    /// <summary>Tier ("marking plan") assigned by an admin; null = lowest tier.</summary>
+    public int? TierId { get; private set; }
+    public int TotalPoints { get; private set; }
+    public decimal RatingAverage { get; private set; }
+    public int RatingCount { get; private set; }
+
+    public AgentTier? Tier { get; private set; }
 
     public User User { get; private set; } = null!;
     public City City { get; private set; } = null!;
@@ -58,6 +66,26 @@ public class AgentProfile
     public void Activate()
     {
         IsActive = true;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetTier(int? tierId)
+    {
+        TierId = tierId;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Adds (or, for negative values, removes) loyalty points. Never goes below zero.</summary>
+    public void AddPoints(int points)
+    {
+        TotalPoints = Math.Max(0, TotalPoints + points);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetRating(decimal average, int count)
+    {
+        RatingCount = Math.Max(0, count);
+        RatingAverage = RatingCount == 0 ? 0 : Math.Round(Math.Clamp(average, 0, 5), 2);
         UpdatedAt = DateTime.UtcNow;
     }
 

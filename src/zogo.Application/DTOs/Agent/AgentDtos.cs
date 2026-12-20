@@ -54,6 +54,13 @@ public class AgentResponse
     public string? PhoneNumber { get; set; }
     public AgentCityDto City { get; set; } = null!;
     public List<AgentDistrictDto> Districts { get; set; } = new();
+    public int? TierId { get; set; }
+    public string? TierName { get; set; }
+    public string? TierColor { get; set; }
+    public decimal TierBonusPercent { get; set; }
+    public int TotalPoints { get; set; }
+    public decimal RatingAverage { get; set; }
+    public int RatingCount { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
 }
