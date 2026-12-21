@@ -33,7 +33,7 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
         Guid buyerId,
         CancellationToken cancellationToken = default)
     {
-        return await QueryVisits(v => v.BuyerId == buyerId && v.DeletedAt == null, cancellationToken);
+        return await QueryVisits(v => v.BuyerId == buyerId && v.DeletedAt == null && v.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VisitResponse>> GetVisitsByPropertyIdAsync(
@@ -53,7 +53,7 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
             .Include(v => v.Property)
             .Include(v => v.Buyer)
             .Include(v => v.AssignedAgent)
-            .Where(v => v.DeletedAt == null && (
+            .Where(v => v.DeletedAt == null && v.Property!.DeletedAt == null && (
                 districtIds.Contains(v.Property!.DistrictId) ||
                 (agentUserId.HasValue && v.AssignedAgentId == agentUserId.Value)))
             .OrderByDescending(v => v.ScheduledAt)
@@ -73,7 +73,7 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
             .Include(v => v.Property)
             .Include(v => v.Buyer)
             .Include(v => v.AssignedAgent)
-            .Where(v => v.DeletedAt == null);
+            .Where(v => v.DeletedAt == null && v.Property!.DeletedAt == null);
 
         if (status.HasValue && status.Value > 0)
         {

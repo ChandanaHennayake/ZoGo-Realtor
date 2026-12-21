@@ -198,7 +198,7 @@ public sealed class BuyerPropertyInteractionService : IBuyerPropertyInteractionS
         CancellationToken cancellationToken = default)
     {
         var property = await _propertyRepository.GetByIdAsync(propertyId, cancellationToken);
-        if (property is null)
+        if (property is null || property.DeletedAt.HasValue)
             throw new KeyNotFoundException("Property not found.");
 
         BuyerPropertyInteraction? interaction = null;

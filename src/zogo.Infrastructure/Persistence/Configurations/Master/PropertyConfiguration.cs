@@ -10,6 +10,9 @@ public sealed class PropertyConfiguration
     public void Configure(EntityTypeBuilder<Domain.Entities.Master.Property> builder)
     {
         builder.ToTable("Properties");
+        builder.Property(x => x.SoldByUserId).HasColumnName("SoldByUserId");
+        builder.Property(x => x.DeletedByUserId).HasColumnName("DeletedByUserId");
+        builder.Ignore(x => x.IsDeleted); // computed by the database from DeletedAt
 
         builder.HasKey(x => x.Id);
 

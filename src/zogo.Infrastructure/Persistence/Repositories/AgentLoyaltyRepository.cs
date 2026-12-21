@@ -116,6 +116,7 @@ public sealed class AgentLoyaltyRepository : IAgentLoyaltyRepository
                where v.BuyerId == buyerId && v.Status == VisitCompleted && v.DeletedAt == null && v.AssignedAgentId != null
                      && !_context.AgentReviews.Any(r => r.BuyerId == buyerId && r.VisitId == v.Id)
                join p in _context.Properties on v.PropertyId equals p.Id
+               where p.DeletedAt == null
                join u in _context.Users on v.AssignedAgentId equals u.Id
                orderby v.ScheduledAt descending
                select new PendingAgentReviewResponse

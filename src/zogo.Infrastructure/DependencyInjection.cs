@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IAgentRepository, AgentRepository>();
         services.AddScoped<IAgentApplicationRepository, AgentApplicationRepository>();
         services.AddScoped<IAgentLoyaltyRepository, AgentLoyaltyRepository>();
+        services.AddScoped<IPropertyAuditLogRepository, PropertyAuditLogRepository>();
         services.AddScoped<IAgentNotificationRepository, AgentNotificationRepository>();
         services.AddScoped<IAdminPropertyRepository, AdminPropertyRepository>();
         services.AddScoped<IPropertyVisitRepository, PropertyVisitRepository>();

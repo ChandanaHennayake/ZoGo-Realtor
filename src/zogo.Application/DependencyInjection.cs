@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IAgentApplicationService, AgentApplicationService>();
         services.AddScoped<IAgentLoyaltyService, AgentLoyaltyService>();
         services.AddScoped<IAgentReviewService, AgentReviewService>();
+        services.AddScoped<IPropertyLifecycleService, PropertyLifecycleService>();
 
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<IPropertyReapprovalService, PropertyReapprovalService>();

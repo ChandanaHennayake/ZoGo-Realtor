@@ -40,6 +40,8 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
     // =========================================================
 
     public DbSet<Property> Properties => Set<Property>();
+
+    public DbSet<PropertyAuditLog> PropertyAuditLogs => Set<PropertyAuditLog>();
     public DbSet<District> Districts => Set<District>();
 
     public DbSet<Province> Provinces => Set<Province>();

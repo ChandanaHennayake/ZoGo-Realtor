@@ -62,7 +62,7 @@ public sealed class PropertyTransactionRepository : IPropertyTransactionReposito
             .Include(t => t.Seller)
             .Include(t => t.Agent)
             .OrderByDescending(t => t.CreatedAt)
-            .FirstOrDefaultAsync(t => t.PropertyId == propertyId && t.DeletedAt == null, cancellationToken);
+            .FirstOrDefaultAsync(t => t.PropertyId == propertyId && t.DeletedAt == null && t.Property!.DeletedAt == null, cancellationToken);
 
         if (item == null) return null;
 
@@ -82,7 +82,7 @@ public sealed class PropertyTransactionRepository : IPropertyTransactionReposito
             .Include(t => t.Buyer)
             .Include(t => t.Seller)
             .Include(t => t.Agent)
-            .Where(t => t.DeletedAt == null);
+            .Where(t => t.DeletedAt == null && t.Property!.DeletedAt == null);
 
         if (status.HasValue && status.Value > 0)
         {

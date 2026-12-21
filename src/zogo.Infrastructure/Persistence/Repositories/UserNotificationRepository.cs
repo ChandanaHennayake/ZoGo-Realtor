@@ -27,6 +27,7 @@ public class UserNotificationRepository : IUserNotificationRepository
         return await _context.UserNotifications
             .AsNoTracking()
             .Where(n => n.UserId == userId)
+            .Where(NotAboutRemovedProperty())
             .OrderByDescending(n => n.CreatedAt)
             .Take(limit)
             .ToListAsync(cancellationToken);
@@ -36,8 +37,22 @@ public class UserNotificationRepository : IUserNotificationRepository
     {
         return await _context.UserNotifications
             .AsNoTracking()
+            .Where(NotAboutRemovedProperty())
             .CountAsync(n => n.UserId == userId && !n.IsRead, cancellationToken);
     }
+
+    /// <summary>
+    /// Hides notifications about a property its seller removed (or a visit/offer on one).
+    /// The notifications themselves are kept.
+    /// </summary>
+    private System.Linq.Expressions.Expression<Func<UserNotification, bool>> NotAboutRemovedProperty() =>
+        n => n.ReferenceId == null || n.ReferenceType == null ||
+             !((n.ReferenceType.ToUpper() == "PROPERTY" &&
+                    _context.Properties.Any(p => p.DeletedAt != null && p.Id.ToString() == n.ReferenceId)) ||
+               (n.ReferenceType.ToUpper() == "VISIT" &&
+                    _context.PropertyVisits.Any(v => v.Id.ToString() == n.ReferenceId && v.Property!.DeletedAt != null)) ||
+               (n.ReferenceType.ToUpper() == "OFFER" &&
+                    _context.PropertyOffers.Any(o => o.Id.ToString() == n.ReferenceId && o.Property!.DeletedAt != null)));
 
     public async Task AddAsync(UserNotification notification, CancellationToken cancellationToken = default)
     {

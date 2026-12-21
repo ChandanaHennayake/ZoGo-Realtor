@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Domain.Entities.Identity;
 using zogo.Domain.Entities.Master;
@@ -42,7 +42,7 @@ public sealed class AgentNotificationRepository : IAgentNotificationRepository
 
     public async Task<Property?> GetPublishedPropertyByIdAsync(Guid propertyId, CancellationToken cancellationToken = default)
     {
-        return await _context.Properties.FirstOrDefaultAsync(p => p.Id == propertyId && p.Status == 2, cancellationToken);
+        return await _context.Properties.FirstOrDefaultAsync(p => p.Id == propertyId && p.Status == 2 && p.DeletedAt == null, cancellationToken);
     }
 
     public async Task<User?> GetUserByIdAsync(Guid userId, CancellationToken cancellationToken = default)

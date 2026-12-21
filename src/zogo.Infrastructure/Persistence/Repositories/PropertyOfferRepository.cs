@@ -54,7 +54,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         Guid buyerId,
         CancellationToken cancellationToken = default)
     {
-        return await QueryOffers(o => o.BuyerId == buyerId && o.DeletedAt == null, cancellationToken);
+        return await QueryOffers(o => o.BuyerId == buyerId && o.DeletedAt == null && o.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<IReadOnlyList<OfferResponse>> GetOffersBySellerIdAsync(
@@ -73,7 +73,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         Guid propertyId,
         CancellationToken cancellationToken = default)
     {
-        return await QueryOffers(o => o.PropertyId == propertyId && o.DeletedAt == null, cancellationToken);
+        return await QueryOffers(o => o.PropertyId == propertyId && o.DeletedAt == null && o.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<IReadOnlyList<PropertyOffer>> GetActiveOffersByPropertyIdAsync(
@@ -97,7 +97,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
             .AsNoTracking()
             .Include(o => o.Property)
             .Include(o => o.Buyer)
-            .Where(o => o.DeletedAt == null);
+            .Where(o => o.DeletedAt == null && o.Property!.DeletedAt == null);
 
         if (status.HasValue && status.Value > 0)
         {

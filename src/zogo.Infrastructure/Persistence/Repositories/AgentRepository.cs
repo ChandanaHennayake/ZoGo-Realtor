@@ -117,7 +117,7 @@ public sealed class AgentRepository : IAgentRepository
         var interestedCount = await (
             from pi in _context.PropertyInterests
             join p in _context.Properties on pi.PropertyId equals p.Id
-            where p.Status == 2 &&
+            where p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId) &&
                   pi.Status == (short)PropertyInterestStatus.Interested
             select pi.PropertyId
@@ -126,7 +126,7 @@ public sealed class AgentRepository : IAgentRepository
         var pendingVisitsCount = await (
             from bi in _context.BuyerPropertyInteractions
             join p in _context.Properties on bi.PropertyId equals p.Id
-            where p.Status == 2 &&
+            where p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId) &&
                   bi.CurrentStatus == (short)BuyerPropertyInteractionStatus.VisitRequested
             select bi.Id
@@ -135,7 +135,7 @@ public sealed class AgentRepository : IAgentRepository
         var pendingDocsCount = await (
             from bi in _context.BuyerPropertyInteractions
             join p in _context.Properties on bi.PropertyId equals p.Id
-            where p.Status == 2 &&
+            where p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId) &&
                   bi.CurrentStatus == (short)BuyerPropertyInteractionStatus.DocumentsRequested
             select bi.Id
@@ -165,7 +165,7 @@ public sealed class AgentRepository : IAgentRepository
             join interaction in _context.BuyerPropertyInteractions
                 on new { pi.PropertyId, pi.BuyerId } equals new { interaction.PropertyId, interaction.BuyerId } into interGroup
             from subInteraction in interGroup.DefaultIfEmpty()
-            where p.Status == 2 &&
+            where p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId) &&
                   pi.Status == (short)PropertyInterestStatus.Interested
             orderby pi.CreatedAt descending
@@ -214,7 +214,7 @@ public sealed class AgentRepository : IAgentRepository
             join seller in _context.Users on p.OwnerUserId equals seller.Id
             join district in _context.Districts on p.DistrictId equals district.Id
             where bi.CurrentStatus == (short)BuyerPropertyInteractionStatus.VisitRequested &&
-                  p.Status == 2 &&
+                  p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId)
             orderby p.CreatedAt descending
             select new AgentPendingVisitResponse
@@ -261,7 +261,7 @@ public sealed class AgentRepository : IAgentRepository
             join seller in _context.Users on p.OwnerUserId equals seller.Id
             join district in _context.Districts on p.DistrictId equals district.Id
             where bi.CurrentStatus == (short)BuyerPropertyInteractionStatus.DocumentsRequested &&
-                  p.Status == 2 &&
+                  p.Status == 2 && p.DeletedAt == null &&
                   districtIds.Contains(p.DistrictId)
             orderby p.CreatedAt descending
             select new AgentPendingDocumentResponse
@@ -296,7 +296,7 @@ public sealed class AgentRepository : IAgentRepository
 
     public async Task<Property?> GetPropertyByIdAsync(Guid propertyId, CancellationToken cancellationToken = default)
     {
-        return await _context.Properties.FirstOrDefaultAsync(p => p.Id == propertyId, cancellationToken);
+        return await _context.Properties.FirstOrDefaultAsync(p => p.Id == propertyId && p.DeletedAt == null, cancellationToken);
     }
 
     public async Task<BuyerPropertyInteraction?> GetInteractionAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default)

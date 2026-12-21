@@ -62,6 +62,15 @@ public class Property
 
     public DateTime? DeletedAt { get; private set; }
 
+    /// <summary>Who marked the property sold (agent, or the flow that closed the deal).</summary>
+    public Guid? SoldByUserId { get; private set; }
+
+    /// <summary>Who removed (soft-deleted) the property.</summary>
+    public Guid? DeletedByUserId { get; private set; }
+
+    /// <summary>Removed by its seller. Same as the database's computed "IsDeleted" column.</summary>
+    public bool IsDeleted => DeletedAt.HasValue;
+
 
     public static Property CreateDraft(
         string referenceNo,
@@ -304,6 +313,7 @@ public class Property
     {
         Status = 5; // SOLD
         SoldAt = DateTime.UtcNow;
+        SoldByUserId = changedBy;
         UpdatedBy = changedBy;
         UpdatedAt = DateTime.UtcNow;
     }
@@ -312,6 +322,7 @@ public class Property
     public void SoftDelete(Guid deletedBy)
     {
         DeletedAt = DateTime.UtcNow;
+        DeletedByUserId = deletedBy;
         UpdatedBy = deletedBy;
         UpdatedAt = DateTime.UtcNow;
     }
