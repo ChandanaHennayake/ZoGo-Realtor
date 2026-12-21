@@ -97,13 +97,19 @@ public sealed class PropertyVisitService : IPropertyVisitService
     public async Task<IReadOnlyList<VisitResponse>> GetPropertyVisitsAsync(
         Guid propertyId,
         Guid requestingUserId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool canSeeAll = false)
     {
         var property = await _propertyRepository.GetByIdAsync(propertyId, cancellationToken);
         if (property == null)
             throw new NotFoundException("Property", propertyId);
 
-        return await _visitRepository.GetVisitsByPropertyIdAsync(propertyId, cancellationToken);
+        var visits = await _visitRepository.GetVisitsByPropertyIdAsync(propertyId, cancellationToken);
+
+        // The seller, agents and admins see every visit; a buyer only sees their own.
+        return canSeeAll || property.OwnerUserId == requestingUserId
+            ? visits
+            : visits.Where(v => v.BuyerId == requestingUserId).ToList();
     }
 
     public async Task<IReadOnlyList<VisitResponse>> GetAgentVisitsAsync(

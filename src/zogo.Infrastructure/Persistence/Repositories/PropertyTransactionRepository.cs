@@ -34,7 +34,7 @@ public sealed class PropertyTransactionRepository : IPropertyTransactionReposito
             .Include(t => t.Buyer)
             .Include(t => t.Seller)
             .Include(t => t.Agent)
-            .FirstOrDefaultAsync(t => t.Id == transactionId && t.DeletedAt == null, cancellationToken);
+            .FirstOrDefaultAsync(t => t.Id == transactionId && t.DeletedAt == null && t.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<TransactionResponse?> GetTransactionDetailsAsync(Guid transactionId, CancellationToken cancellationToken = default)

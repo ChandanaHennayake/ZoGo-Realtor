@@ -13,10 +13,14 @@ public sealed class PropertyController : ControllerBase
 {
     private readonly IPropertyService _propertyService;
 
+    private readonly zogo.Application.Interfaces.Services.IPropertyLifecycleService _lifecycle;
+
     public PropertyController(
-        IPropertyService propertyService)
+        IPropertyService propertyService,
+        zogo.Application.Interfaces.Services.IPropertyLifecycleService lifecycle)
     {
         _propertyService = propertyService;
+        _lifecycle = lifecycle;
     }
 
     [HttpPost]
@@ -75,6 +79,10 @@ public sealed class PropertyController : ControllerBase
             User.IsInRole("ADM") ||
             User.IsInRole("Admin") ||
             User.IsInRole("AGT");
+
+        // Buyers may only open published listings (not drafts, sold or under review).
+        if (!isPrivileged && result.Status != 2)
+            return NotFound();
 
         if (!isPrivileged)
         {
@@ -182,15 +190,13 @@ public sealed class PropertyController : ControllerBase
 
         try
         {
-            var deleted = await _propertyService.DeleteAsync(
-                userId,
-                propertyId,
-                cancellationToken);
-
-            if (!deleted)
-                return NotFound();
-
+            // Same owner check + audit log as DELETE api/v1/seller/properties/{id}.
+            await _lifecycle.RemoveBySellerAsync(userId, propertyId, cancellationToken);
             return Ok(new { message = "Property removed successfully" });
+        }
+        catch (zogo.Application.Exceptions.NotFoundException)
+        {
+            return NotFound();
         }
         catch (UnauthorizedAccessException)
         {

@@ -16,7 +16,8 @@ public interface IPropertyVisitService
     Task<IReadOnlyList<VisitResponse>> GetPropertyVisitsAsync(
         Guid propertyId,
         Guid requestingUserId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        bool canSeeAll = false);
 
     Task<IReadOnlyList<VisitResponse>> GetAgentVisitsAsync(
         Guid agentUserId,

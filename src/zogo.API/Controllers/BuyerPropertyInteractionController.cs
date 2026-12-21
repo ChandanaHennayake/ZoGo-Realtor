@@ -13,10 +13,12 @@ namespace zogo.API.Controllers;
 public sealed class BuyerPropertyInteractionController : ControllerBase
 {
     private readonly IBuyerPropertyInteractionService _interactionService;
+    private readonly IPropertyLifecycleService _lifecycle;
 
-    public BuyerPropertyInteractionController(IBuyerPropertyInteractionService interactionService)
+    public BuyerPropertyInteractionController(IBuyerPropertyInteractionService interactionService, IPropertyLifecycleService lifecycle)
     {
         _interactionService = interactionService;
+        _lifecycle = lifecycle;
     }
 
     [HttpPost("{propertyId:guid}")]
@@ -140,8 +142,9 @@ public sealed class BuyerPropertyInteractionController : ControllerBase
         return Ok(ApiResponse<BuyerPropertyInteractionResponse>.Ok(result));
     }
 
+    /// <summary>Older route kept for compatibility; same rules as POST api/v1/agent/properties/{id}/mark-sold.</summary>
     [HttpPut("{propertyId:guid}/sold")]
-    [Authorize(Roles = "AGT,ADM,Admin")]
+    [Authorize(Roles = "AGT")]
     public async Task<IActionResult> MarkSold(
         Guid propertyId,
         [FromBody] MarkSoldRequest? request,
@@ -153,21 +156,25 @@ public sealed class BuyerPropertyInteractionController : ControllerBase
 
         try
         {
-            var result = await _interactionService.MarkSoldAsync(
+            var result = await _lifecycle.MarkSoldByAgentAsync(
                 userId.Value,
                 propertyId,
                 request?.BuyerId,
                 cancellationToken);
 
-            return Ok(ApiResponse<BuyerPropertyInteractionResponse>.Ok(result, "Property and inquiry marked as sold successfully."));
+            return Ok(ApiResponse<PropertyLifecycleResult>.Ok(result, "Property marked as sold successfully."));
         }
-        catch (KeyNotFoundException ex)
+        catch (zogo.Application.Exceptions.NotFoundException)
         {
-            return NotFound(ApiResponse.Fail(ex.ToUserMessage()));
+            return NotFound(ApiResponse.Fail("This property wasn't found or has already been removed."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.ToUserMessage()));
+            return Conflict(ApiResponse.Fail(ex.ToUserMessage()));
         }
     }
 

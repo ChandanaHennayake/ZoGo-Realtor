@@ -26,7 +26,7 @@ public sealed class PropertyVisitRepository : IPropertyVisitRepository
             .Include(v => v.Property)
             .Include(v => v.Buyer)
             .Include(v => v.AssignedAgent)
-            .FirstOrDefaultAsync(v => v.Id == visitId && v.DeletedAt == null, cancellationToken);
+            .FirstOrDefaultAsync(v => v.Id == visitId && v.DeletedAt == null && v.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VisitResponse>> GetVisitsByBuyerIdAsync(

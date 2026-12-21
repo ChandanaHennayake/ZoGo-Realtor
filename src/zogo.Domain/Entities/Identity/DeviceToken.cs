@@ -1,4 +1,4 @@
-﻿using zogo.Domain.Enums;
+using zogo.Domain.Enums;
 
 namespace zogo.Domain.Entities.Identity;
 
@@ -18,6 +18,26 @@ public class DeviceToken
     public DateTimeOffset? LastUsedAt { get; private set; }
 
     public User User { get; private set; } = null!;
+
+    public static DeviceToken Create(Guid userId, string token, DevicePlatform platform) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        Token = token,
+        Platform = platform,
+        IsActive = true,
+        CreatedAt = DateTimeOffset.UtcNow,
+        LastUsedAt = DateTimeOffset.UtcNow
+    };
+
+    /// <summary>Same phone seen again, possibly with a different user signed in.</summary>
+    public void Refresh(Guid userId, DevicePlatform platform)
+    {
+        UserId = userId;
+        Platform = platform;
+        IsActive = true;
+        LastUsedAt = DateTimeOffset.UtcNow;
+    }
 }
 
 public enum DevicePlatform : short { Android = 1, IOS = 2 }

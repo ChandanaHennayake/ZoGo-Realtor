@@ -277,9 +277,18 @@ public sealed class PropertyOfferService : IPropertyOfferService
     public async Task<IReadOnlyList<OfferResponse>> GetPropertyOffersAsync(
         Guid propertyId,
         Guid userId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool canSeeAll = false)
     {
-        return await _offerRepository.GetOffersByPropertyIdAsync(propertyId, cancellationToken);
+        var property = await _propertyRepository.GetByIdAsync(propertyId, cancellationToken)
+            ?? throw new NotFoundException("Property", propertyId);
+
+        var offers = await _offerRepository.GetOffersByPropertyIdAsync(propertyId, cancellationToken);
+
+        // The seller, agents and admins see every offer; a buyer only sees their own.
+        return canSeeAll || property.OwnerUserId == userId
+            ? offers
+            : offers.Where(o => o.BuyerId == userId).ToList();
     }
 
     public async Task<IReadOnlyList<OfferResponse>> GetAllOffersAsync(

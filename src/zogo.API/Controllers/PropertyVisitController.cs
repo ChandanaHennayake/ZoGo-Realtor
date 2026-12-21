@@ -98,7 +98,8 @@ public sealed class PropertyVisitController : ControllerBase
 
         try
         {
-            var result = await _visitService.GetPropertyVisitsAsync(propertyId, userId.Value, cancellationToken);
+            var result = await _visitService.GetPropertyVisitsAsync(propertyId, userId.Value, cancellationToken,
+                canSeeAll: User.IsInRole("AGT") || User.IsInRole("ADM") || User.IsInRole("Admin"));
             return Ok(ApiResponse<IReadOnlyList<VisitResponse>>.Ok(result));
         }
         catch (NotFoundException ex)

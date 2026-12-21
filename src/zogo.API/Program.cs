@@ -299,6 +299,8 @@ using (var scope = app.Services.CreateScope())
         zogo.Infrastructure.Persistence.Configurations.Agent.AgentLoyaltySchema.Sql);
     await dbContext.Database.ExecuteSqlRawAsync(
         zogo.Infrastructure.Persistence.Configurations.Master.PropertyLifecycleSchema.Sql);
+    await dbContext.Database.ExecuteSqlRawAsync(
+        zogo.Infrastructure.Persistence.Configurations.Notification.PushSchema.Sql);
     await zogo.Infrastructure.Persistence.MasterDataSeeder.SeedAsync(dbContext);
 }
 

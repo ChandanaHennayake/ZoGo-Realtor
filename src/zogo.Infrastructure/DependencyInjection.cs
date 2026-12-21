@@ -19,8 +19,14 @@ public static class DependencyInjection
     {
         var connectionString = BuildNpgsqlConnectionString(configuration);
 
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(
+        services.AddSingleton<zogo.Infrastructure.Push.PushQueue>();
+        services.AddSingleton<zogo.Infrastructure.Push.PushOnNotificationInterceptor>();
+        services.AddSingleton<zogo.Infrastructure.Push.FcmPushSender>();
+        services.AddHostedService<zogo.Infrastructure.Push.PushDispatcher>();
+        services.AddScoped<IDeviceTokenService, zogo.Infrastructure.Push.DeviceTokenService>();
+
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+            options.AddInterceptors(sp.GetRequiredService<zogo.Infrastructure.Push.PushOnNotificationInterceptor>()).UseNpgsql(
                 connectionString,
                 npgsqlOptions =>
                 {

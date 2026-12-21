@@ -83,7 +83,8 @@ public sealed class PropertyOfferController : ControllerBase
 
         try
         {
-            var result = await _offerService.GetPropertyOffersAsync(propertyId, userId.Value, cancellationToken);
+            var result = await _offerService.GetPropertyOffersAsync(propertyId, userId.Value, cancellationToken,
+                canSeeAll: User.IsInRole("AGT") || User.IsInRole("ADM") || User.IsInRole("Admin"));
             return Ok(ApiResponse<IReadOnlyList<OfferResponse>>.Ok(result));
         }
         catch (NotFoundException ex)

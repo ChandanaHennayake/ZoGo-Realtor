@@ -33,7 +33,7 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         return await _context.PropertyOffers
             .Include(o => o.Property)
             .Include(o => o.Buyer)
-            .FirstOrDefaultAsync(o => o.Id == offerId && o.DeletedAt == null, cancellationToken);
+            .FirstOrDefaultAsync(o => o.Id == offerId && o.DeletedAt == null && o.Property!.DeletedAt == null, cancellationToken);
     }
 
     public async Task<OfferResponse?> GetOfferDetailsAsync(Guid offerId, CancellationToken cancellationToken = default)
