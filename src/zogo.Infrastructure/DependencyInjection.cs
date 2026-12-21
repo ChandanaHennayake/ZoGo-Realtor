@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddSingleton<zogo.Infrastructure.Push.FcmPushSender>();
         services.AddHostedService<zogo.Infrastructure.Push.PushDispatcher>();
         services.AddScoped<IDeviceTokenService, zogo.Infrastructure.Push.DeviceTokenService>();
+        services.AddScoped<ISellerActivityService, zogo.Infrastructure.Seller.SellerActivityService>();
 
         services.AddDbContext<ApplicationDbContext>((sp, options) =>
             options.AddInterceptors(sp.GetRequiredService<zogo.Infrastructure.Push.PushOnNotificationInterceptor>()).UseNpgsql(
