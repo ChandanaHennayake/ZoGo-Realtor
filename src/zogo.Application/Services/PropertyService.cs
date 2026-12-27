@@ -455,12 +455,18 @@ public sealed class PropertyService : IPropertyService
             throw new InvalidOperationException(
                 "This property cannot be submitted for review in its current status.");
 
-        // Documents are no longer part of the listing form; a listing needs at least one photo.
+        // Every section of the listing form must be filled in (documents are no longer part of it).
         var summaries = await _propertyRepository.GetFilledSummariesByPropertyIdsAsync([propertyId], cancellationToken);
         summaries.TryGetValue(propertyId, out var filled);
-        if ((filled?.MediaCount ?? 0) == 0)
+        var missing = new List<string>();
+        if (filled is null || !filled.HasApartmentDetails) missing.Add("Details");
+        if (string.IsNullOrWhiteSpace(property.Description)) missing.Add("Facilities (description)");
+        if (filled is null || !filled.HasFinancials) missing.Add("Money");
+        if (filled is null || !filled.HasLegalDetails) missing.Add("Legal");
+        if ((filled?.MediaCount ?? 0) == 0) missing.Add("Photos");
+        if (missing.Count > 0)
             throw new InvalidOperationException(
-                "Please add at least one photo before submitting this property for approval.");
+                $"Please complete these sections before submitting: {string.Join(", ", missing)}.");
 
         // Status 4 = PENDING_APPROVAL
         property.ChangeStatus(4, userId);
@@ -551,10 +557,10 @@ public sealed class PropertyService : IPropertyService
             changedParts.Add("Title");
         if (!string.Equals(property.Description, normalizedDesc, StringComparison.Ordinal))
             changedParts.Add("Description");
-        if (property.PropertyTypeId != request.PropertyTypeId)
-            changedParts.Add("Property Type");
-        if (property.ListingTypeId != request.ListingTypeId)
-            changedParts.Add("Listing Type");
+        // The type decides which form the listing has, so it is fixed once the listing exists.
+        if (property.PropertyTypeId != request.PropertyTypeId || property.ListingTypeId != request.ListingTypeId)
+            throw new InvalidOperationException(
+                "The property type and listing type can't be changed after the listing is created.");
         if (property.AskingPrice != request.AskingPrice || property.IsNegotiable != request.IsNegotiable)
             changedParts.Add("Price / Terms");
         if (property.ProvinceId != request.ProvinceId ||
