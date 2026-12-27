@@ -160,7 +160,9 @@ public sealed class AdminPropertyRepository : IAdminPropertyRepository
                 MediaId = m.Id,
                 MediaUrl = $"/api/v1/properties/{propertyId}/media/{m.Id}/download",
                 IsCover = m.IsCover,
-                DisplayOrder = m.DisplayOrder
+                DisplayOrder = m.DisplayOrder,
+                MediaType = m.MediaType,
+                Category = m.Category
             })
             .ToListAsync(cancellationToken);
 

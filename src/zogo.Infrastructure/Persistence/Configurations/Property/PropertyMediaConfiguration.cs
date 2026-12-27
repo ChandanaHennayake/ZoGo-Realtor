@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using zogo.Domain.Entities.Property;
 
@@ -47,6 +47,10 @@ public class PropertyMediaConfiguration
         builder.Property(x => x.DisplayOrder)
             .HasColumnName("DisplayOrder")
             .IsRequired();
+
+        builder.Property(x => x.Category)
+            .HasColumnName("Category")
+            .HasMaxLength(30);
 
         builder.Property(x => x.IsCover)
             .HasColumnName("IsCover")

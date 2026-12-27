@@ -77,6 +77,7 @@ public class PropertyMediaService : IPropertyMediaService
             request.DisplayOrder,
             request.IsCover,
             userId);
+        propertyMedia.SetCategory(request.Category);
 
         await _propertyMediaRepository.AddAsync(
             propertyMedia,
@@ -176,6 +177,7 @@ public class PropertyMediaService : IPropertyMediaService
             FileSizeBytes = media.FileSizeBytes,
             DisplayOrder = media.DisplayOrder,
             IsCover = media.IsCover,
+            Category = media.Category,
             CreatedBy = media.CreatedBy,
             CreatedAt = media.CreatedAt
         };

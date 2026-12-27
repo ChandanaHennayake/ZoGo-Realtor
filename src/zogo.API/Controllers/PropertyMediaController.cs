@@ -22,8 +22,11 @@ public class PropertyMediaController : ControllerBase
         _fileStorageService = fileStorageService;
     }
 
+    // Video tours can be large; photos are small.
     [HttpPost]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(160_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 160_000_000)]
     public async Task<IActionResult> Upload(
         Guid propertyId,
         [FromForm] UploadPropertyMediaRequest request,
@@ -81,7 +84,8 @@ public class PropertyMediaController : ControllerBase
                     MimeType = contentType,
                     FileSizeBytes = request.File.Length,
                     DisplayOrder = request.DisplayOrder,
-                    IsCover = request.IsCover
+                    IsCover = request.IsCover,
+                    Category = request.Category
                 };
 
             var result =

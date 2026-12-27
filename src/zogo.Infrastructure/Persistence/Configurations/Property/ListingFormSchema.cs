@@ -26,6 +26,9 @@ public static class ListingFormSchema
         ALTER TABLE "PropertyFinancials" ADD COLUMN IF NOT EXISTS "MinRentalPeriodUnit" smallint NULL; -- 1 weeks, 2 months, 3 years
         ALTER TABLE "PropertyFinancials" ADD COLUMN IF NOT EXISTS "AvailableFrom" date NULL;
 
+        -- ---------- photo groups (bedroom, kitchen, outdoor...) and video tour ----------
+        ALTER TABLE "PropertyMedia" ADD COLUMN IF NOT EXISTS "Category" varchar(30);
+
         -- ---------- "Other" ownership ----------
         ALTER TABLE "PropertyLegalDetails" ADD COLUMN IF NOT EXISTS "OwnershipOtherText" varchar(200) NULL;
 

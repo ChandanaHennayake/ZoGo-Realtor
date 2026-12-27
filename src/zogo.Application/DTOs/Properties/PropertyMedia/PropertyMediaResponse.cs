@@ -1,4 +1,4 @@
-﻿namespace zogo.Application.DTOs.Property.PropertyMedia;
+namespace zogo.Application.DTOs.Property.PropertyMedia;
 
 public class PropertyMediaResponse
 {
@@ -23,4 +23,7 @@ public class PropertyMediaResponse
     public Guid CreatedBy { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Photo group, e.g. BEDROOM, KITCHEN, OUTDOOR, or VIDEO_TOUR.</summary>
+    public string? Category { get; set; }
 }

@@ -136,6 +136,8 @@ public sealed class AdminPropertyMediaItem
     public string MediaUrl { get; set; } = null!;
     public bool IsCover { get; set; }
     public int DisplayOrder { get; set; }
+    public short MediaType { get; set; }
+    public string? Category { get; set; }
 }
 
 public sealed class AdminPropertyDocumentItem

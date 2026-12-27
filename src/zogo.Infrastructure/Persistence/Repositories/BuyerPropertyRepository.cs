@@ -350,6 +350,7 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
                 FileSizeBytes = m.FileSizeBytes,
                 DisplayOrder = m.DisplayOrder,
                 IsCover = m.IsCover,
+                Category = m.Category,
                 CreatedBy = m.CreatedBy,
                 CreatedAt = m.CreatedAt
             }).ToList(),

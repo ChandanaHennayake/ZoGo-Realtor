@@ -1,4 +1,4 @@
-﻿namespace zogo.Application.DTOs.Property.PropertyMedia;
+namespace zogo.Application.DTOs.Property.PropertyMedia;
 
 public class CreatePropertyMediaRequest
 {
@@ -15,4 +15,7 @@ public class CreatePropertyMediaRequest
     public int DisplayOrder { get; set; }
 
     public bool IsCover { get; set; }
+
+    /// <summary>Photo group, e.g. BEDROOM, KITCHEN, OUTDOOR, or VIDEO_TOUR.</summary>
+    public string? Category { get; set; }
 }
