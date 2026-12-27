@@ -108,6 +108,26 @@ public sealed class AdminPropertyReviewDetailsResponse
     public string? MortgageProvider { get; set; }
     public bool HasLegalIssues { get; set; }
     public string? LegalIssueDescription { get; set; }
+    public string? OwnershipOtherText { get; set; }
+
+    // Listing form v2
+    public decimal? LandSize { get; set; }
+    public short? LandSizeUnit { get; set; }
+    public short? NumberOfFloors { get; set; }
+    public decimal? RoadWidth { get; set; }
+    public short? RoadWidthUnit { get; set; }
+    public short CarPorchSlots { get; set; }
+    public string? ExtraItems { get; set; }
+    public bool HasLaundryArea { get; set; }
+    public bool HasStorageRoom { get; set; }
+    public bool HasWalkInCloset { get; set; }
+    public bool HasDriversRoom { get; set; }
+    public decimal? SecurityDeposit { get; set; }
+    public short? MinRentalPeriod { get; set; }
+    public short? MinRentalPeriodUnit { get; set; }
+    public DateOnly? AvailableFrom { get; set; }
+    /// <summary>e.g. "Hospital (2 km)".</summary>
+    public IReadOnlyList<string> NearbyFacilities { get; set; } = [];
 }
 
 public sealed class AdminPropertyMediaItem

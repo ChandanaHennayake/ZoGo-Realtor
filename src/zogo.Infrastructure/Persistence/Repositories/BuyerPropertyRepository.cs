@@ -240,6 +240,24 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(pl => pl.PropertyId == propertyId, cancellationToken);
 
+        var nearby = await (from n in _context.Set<zogo.Domain.Entities.Property.PropertyNearbyFacility>().AsNoTracking()
+                            join f in _context.Features.AsNoTracking() on n.FeatureId equals f.Id
+                            where n.PropertyId == propertyId
+                            orderby n.DistanceKm, f.DisplayOrder
+                            select new BuyerNearbyFacilityItem { Name = f.Name, DistanceKm = n.DistanceKm })
+            .ToListAsync(cancellationToken);
+
+        string? aptTypeName = null, furnishingName = null, viewName = null;
+        if (apt is not null)
+        {
+            if (apt.ApartmentTypeId is short at)
+                aptTypeName = await _context.ApartmentTypes.AsNoTracking().Where(x => x.Id == at).Select(x => x.Name).FirstOrDefaultAsync(cancellationToken);
+            if (apt.FurnishingTypeId is short ft)
+                furnishingName = await _context.FurnishingTypes.AsNoTracking().Where(x => x.Id == ft).Select(x => x.Name).FirstOrDefaultAsync(cancellationToken);
+            if (apt.ViewTypeId is short vt)
+                viewName = await _context.ViewTypes.AsNoTracking().Where(x => x.Id == vt).Select(x => x.Name).FirstOrDefaultAsync(cancellationToken);
+        }
+
         var district = await _context.Districts
             .AsNoTracking()
             .FirstOrDefaultAsync(d => d.Id == p.DistrictId, cancellationToken);
@@ -311,8 +329,8 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
             Longitude = p.Longitude,
             Bedrooms = apt?.Bedrooms,
             Bathrooms = apt?.Bathrooms,
-            PropertySize = apt?.FloorAreaSqFt,
-            SizeUnit = apt != null ? "sq.ft" : null,
+            PropertySize = apt == null ? null : (apt.FloorAreaSqFt > 0 ? apt.FloorAreaSqFt : apt.LandSize),
+            SizeUnit = apt == null ? null : (apt.FloorAreaSqFt > 0 ? "sq.ft" : (apt.LandSizeUnit == 2 ? "acres" : "perches")),
             Status = p.Status,
             StatusName = "Published",
             IsFavorite = isFavorite,
@@ -356,7 +374,11 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
                 BillsUpToDate = financials.BillsUpToDate,
                 HasOutstandingCharges = financials.HasOutstandingCharges,
                 OutstandingAmount = financials.OutstandingAmount,
-                OutstandingDescription = financials.OutstandingDescription
+                OutstandingDescription = financials.OutstandingDescription,
+                SecurityDeposit = financials.SecurityDeposit,
+                MinRentalPeriod = financials.MinRentalPeriod,
+                MinRentalPeriodUnit = financials.MinRentalPeriodUnit,
+                AvailableFrom = financials.AvailableFrom
             },
             LegalDetails = legal == null ? null : new BuyerLegalDetailsItem
             {
@@ -365,7 +387,35 @@ public sealed class BuyerPropertyRepository : IBuyerPropertyRepository
                 MortgageProvider = legal.MortgageProvider,
                 HasLegalIssues = legal.HasLegalIssues,
                 LegalIssueDescription = legal.LegalIssueDescription,
-                LegalVerified = legal.LegalVerified
+                LegalVerified = legal.LegalVerified,
+                OwnershipOtherText = legal.OwnershipOtherText
+            },
+            NearbyFacilities = nearby,
+            Details = apt == null ? null : new BuyerHomeDetailsItem
+            {
+                ApartmentTypeName = aptTypeName,
+                FloorNumber = apt.FloorNumber,
+                FloorAreaSqFt = apt.FloorAreaSqFt,
+                Bedrooms = apt.Bedrooms,
+                MasterBedrooms = apt.MasterBedrooms,
+                Bathrooms = apt.Bathrooms,
+                AttachedBathrooms = apt.AttachedBathrooms,
+                Balconies = apt.Balconies,
+                FurnishingTypeName = furnishingName,
+                ViewTypeName = viewName,
+                HasMaidRoom = apt.HasMaidRoom,
+                HasMaidBathroom = apt.HasMaidBathroom,
+                HasLaundryArea = apt.HasLaundryArea,
+                HasStorageRoom = apt.HasStorageRoom,
+                HasWalkInCloset = apt.HasWalkInCloset,
+                HasDriversRoom = apt.HasDriversRoom,
+                LandSize = apt.LandSize,
+                LandSizeUnit = apt.LandSizeUnit,
+                NumberOfFloors = apt.NumberOfFloors,
+                RoadWidth = apt.RoadWidth,
+                RoadWidthUnit = apt.RoadWidthUnit,
+                CarPorchSlots = apt.CarPorchSlots,
+                ExtraItems = apt.ExtraItems
             }
         };
     }

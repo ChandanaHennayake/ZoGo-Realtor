@@ -289,6 +289,17 @@ public class Property
     }
 
 
+    /// <summary>The free-text description, filled in at the end of the listing form.</summary>
+    public void SetDescription(string? description, Guid updatedBy)
+    {
+        var d = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (d is { Length: > 4000 })
+            throw new ArgumentException("Please keep the description under 4000 characters.", nameof(description));
+        Description = d;
+        UpdatedBy = updatedBy;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void ChangeStatus(
         short status,
         Guid changedBy)

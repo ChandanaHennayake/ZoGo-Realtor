@@ -85,6 +85,10 @@ public sealed class ApartmentDetailsService
                 request.HasWalkInCloset,
                 request.HasDriversRoom);
 
+            ValidateForPropertyType(property.PropertyTypeId, request.FloorAreaSqFt, request.LandSize);
+            changed.AddRange(GetChangedLandFields(existing, request.LandSize, request.LandSizeUnit, request.NumberOfFloors,
+                request.RoadWidth, request.RoadWidthUnit, request.CarPorchSlots, request.ExtraItems));
+
             existing.Update(
                 request.CondominiumId,
                 request.ApartmentTypeId,
@@ -105,18 +109,22 @@ public sealed class ApartmentDetailsService
                 request.HasStorageRoom,
                 request.HasWalkInCloset,
                 request.HasDriversRoom);
+            existing.SetLandAndBuilding(request.LandSize, request.LandSizeUnit, request.NumberOfFloors,
+                request.RoadWidth, request.RoadWidthUnit, request.CarPorchSlots, request.ExtraItems);
 
             if (changed.Count > 0)
             {
                 await _reapprovalService.HandlePublishedPropertyEditAsync(
                     property,
                     userId,
-                    $"Apartment Details ({string.Join(", ", changed)})",
+                    $"Property Details ({string.Join(", ", changed)})",
                     cancellationToken);
             }
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Map(existing);
         }
+
+        ValidateForPropertyType(property.PropertyTypeId, request.FloorAreaSqFt, request.LandSize);
 
         var apartmentDetails = ApartmentDetails.Create(
             propertyId,
@@ -140,11 +148,14 @@ public sealed class ApartmentDetailsService
             request.HasWalkInCloset,
             request.HasDriversRoom);
 
+        apartmentDetails.SetLandAndBuilding(request.LandSize, request.LandSizeUnit, request.NumberOfFloors,
+            request.RoadWidth, request.RoadWidthUnit, request.CarPorchSlots, request.ExtraItems);
+
         await _apartmentDetailsRepository.AddAsync(
             apartmentDetails,
             cancellationToken);
 
-        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Apartment Details", cancellationToken);
+        await _reapprovalService.HandlePublishedPropertyEditAsync(property, userId, "Property Details", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Map(apartmentDetails);
@@ -230,6 +241,10 @@ public sealed class ApartmentDetailsService
             request.HasWalkInCloset,
             request.HasDriversRoom);
 
+        ValidateForPropertyType(property.PropertyTypeId, request.FloorAreaSqFt, request.LandSize);
+        changed.AddRange(GetChangedLandFields(apartmentDetails, request.LandSize, request.LandSizeUnit, request.NumberOfFloors,
+            request.RoadWidth, request.RoadWidthUnit, request.CarPorchSlots, request.ExtraItems));
+
         apartmentDetails.Update(
             request.CondominiumId,
             request.ApartmentTypeId,
@@ -250,13 +265,15 @@ public sealed class ApartmentDetailsService
             request.HasStorageRoom,
             request.HasWalkInCloset,
             request.HasDriversRoom);
+        apartmentDetails.SetLandAndBuilding(request.LandSize, request.LandSizeUnit, request.NumberOfFloors,
+            request.RoadWidth, request.RoadWidthUnit, request.CarPorchSlots, request.ExtraItems);
 
         if (changed.Count > 0)
         {
             await _reapprovalService.HandlePublishedPropertyEditAsync(
                 property,
                 userId,
-                $"Apartment Details ({string.Join(", ", changed)})",
+                $"Property Details ({string.Join(", ", changed)})",
                 cancellationToken);
         }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -339,7 +356,49 @@ public sealed class ApartmentDetailsService
             HasLaundryArea = apartmentDetails.HasLaundryArea,
             HasStorageRoom = apartmentDetails.HasStorageRoom,
             HasWalkInCloset = apartmentDetails.HasWalkInCloset,
-            HasDriversRoom = apartmentDetails.HasDriversRoom
+            HasDriversRoom = apartmentDetails.HasDriversRoom,
+            LandSize = apartmentDetails.LandSize,
+            LandSizeUnit = apartmentDetails.LandSizeUnit,
+            NumberOfFloors = apartmentDetails.NumberOfFloors,
+            RoadWidth = apartmentDetails.RoadWidth,
+            RoadWidthUnit = apartmentDetails.RoadWidthUnit,
+            CarPorchSlots = apartmentDetails.CarPorchSlots,
+            ExtraItems = apartmentDetails.ExtraItems
         };
+    }
+
+    // Property type ids: 1 House, 2 Land, 3 Apartment, 4 Commercial, 5 Villa, 6 Bungalow.
+    private const short LandTypeId = 2;
+
+    private static void ValidateForPropertyType(short propertyTypeId, decimal floorAreaSqFt, decimal? landSize)
+    {
+        if (propertyTypeId != LandTypeId && floorAreaSqFt <= 0)
+            throw new ArgumentException("Please enter the floor area.", nameof(floorAreaSqFt));
+
+        // Only land listings must have a land size on the server, so older app versions keep working for houses.
+        if (propertyTypeId == LandTypeId && (landSize is null || landSize <= 0))
+            throw new ArgumentException("Please enter the land size.", nameof(landSize));
+    }
+
+    private static IEnumerable<string> GetChangedLandFields(
+        ApartmentDetails existing,
+        decimal? landSize,
+        short? landSizeUnit,
+        short? numberOfFloors,
+        decimal? roadWidth,
+        short? roadWidthUnit,
+        short carPorchSlots,
+        string? extraItems)
+    {
+        if (existing.LandSize != landSize || (landSize is not null && existing.LandSizeUnit != (landSizeUnit ?? 1)))
+            yield return "Land size";
+        if (existing.NumberOfFloors != numberOfFloors)
+            yield return "Floors";
+        if (existing.RoadWidth != roadWidth || (roadWidth is not null && existing.RoadWidthUnit != (roadWidthUnit ?? 1)))
+            yield return "Road width";
+        if (existing.CarPorchSlots != carPorchSlots)
+            yield return "Car porch";
+        if ((existing.ExtraItems ?? string.Empty) != (extraItems?.Trim() ?? string.Empty))
+            yield return "Extra items";
     }
 }

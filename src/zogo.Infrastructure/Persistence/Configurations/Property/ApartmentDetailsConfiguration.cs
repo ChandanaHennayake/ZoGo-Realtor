@@ -126,5 +126,13 @@ public sealed class ApartmentDetailsConfiguration
             .WithMany()
             .HasForeignKey(x => x.ViewTypeId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.Property(x => x.LandSize).HasColumnName("LandSize").HasPrecision(12, 2);
+        builder.Property(x => x.LandSizeUnit).HasColumnName("LandSizeUnit");
+        builder.Property(x => x.NumberOfFloors).HasColumnName("NumberOfFloors");
+        builder.Property(x => x.RoadWidth).HasColumnName("RoadWidth").HasPrecision(8, 2);
+        builder.Property(x => x.RoadWidthUnit).HasColumnName("RoadWidthUnit");
+        builder.Property(x => x.CarPorchSlots).HasColumnName("CarPorchSlots").HasDefaultValue((short)0);
+        builder.Property(x => x.ExtraItems).HasColumnName("ExtraItems");
     }
 }

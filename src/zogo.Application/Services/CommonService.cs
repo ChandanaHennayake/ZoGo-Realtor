@@ -406,7 +406,8 @@ public class CommonService : ICommonService
             Code = f.Code,
             Name = f.Name,
             Category = f.Category,
-            DisplayOrder = f.DisplayOrder
+            DisplayOrder = f.DisplayOrder,
+            FurnishingLevels = f.FurnishingLevels
         }).ToList();
     }
 

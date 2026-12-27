@@ -50,5 +50,7 @@ public sealed class PropertyLegalDetailsConfiguration
             .WithOne()
             .HasForeignKey<PropertyLegalDetails>(x => x.PropertyId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.Property(x => x.OwnershipOtherText).HasColumnName("OwnershipOtherText").HasMaxLength(200);
     }
 }

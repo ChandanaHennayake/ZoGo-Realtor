@@ -13,6 +13,9 @@ public class Feature
     public bool IsActive { get; private set; }
     public int DisplayOrder { get; private set; }
 
+    /// <summary>Furnishing items only: which furnishing levels include it (bit mask 1 semi, 2 fully, 4 luxury).</summary>
+    public short? FurnishingLevels { get; private set; }
+
     public static Feature Create(
         string code,
         string name,

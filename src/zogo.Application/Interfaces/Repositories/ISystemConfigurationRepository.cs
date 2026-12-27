@@ -4,8 +4,10 @@ namespace zogo.Application.Interfaces.Repositories;
 
 public interface ISystemConfigurationRepository
 {
-    Task<string> PeekNextPropertyReferenceNoAsync(CancellationToken cancellationToken = default);
-    Task<string> GenerateAndIncrementPropertyReferenceNoAsync(CancellationToken cancellationToken = default);
+    /// <summary>The code the next listing of this type would get, e.g. H-1001. Does not use up the number.</summary>
+    Task<string> PeekNextPropertyReferenceNoAsync(short? propertyTypeId, CancellationToken cancellationToken = default);
+    /// <summary>Takes the next number for a new listing, e.g. A-1002.</summary>
+    Task<string> GenerateAndIncrementPropertyReferenceNoAsync(short? propertyTypeId, CancellationToken cancellationToken = default);
     Task<string> GetNextPropertyReferenceNoAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<SystemConfiguration>> GetAllAsync(CancellationToken cancellationToken = default);

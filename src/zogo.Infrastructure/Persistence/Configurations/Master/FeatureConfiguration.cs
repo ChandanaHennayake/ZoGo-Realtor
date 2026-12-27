@@ -37,5 +37,7 @@ public sealed class FeatureConfiguration : IEntityTypeConfiguration<Feature>
         builder.Property(x => x.DisplayOrder)
             .HasColumnName("DisplayOrder")
             .IsRequired();
+
+        builder.Property(x => x.FurnishingLevels).HasColumnName("FurnishingLevels");
     }
 }

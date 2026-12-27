@@ -51,5 +51,10 @@ public sealed class PropertyFinancialsConfiguration
             .WithOne()
             .HasForeignKey<PropertyFinancials>(x => x.PropertyId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.Property(x => x.SecurityDeposit).HasColumnName("SecurityDeposit").HasPrecision(14, 2);
+        builder.Property(x => x.MinRentalPeriod).HasColumnName("MinRentalPeriod");
+        builder.Property(x => x.MinRentalPeriodUnit).HasColumnName("MinRentalPeriodUnit");
+        builder.Property(x => x.AvailableFrom).HasColumnName("AvailableFrom").HasColumnType("date");
     }
 }

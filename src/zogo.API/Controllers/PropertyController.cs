@@ -56,9 +56,9 @@ public sealed class PropertyController : ControllerBase
 
     [HttpGet("next-reference-no")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetNextReferenceNo(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetNextReferenceNo([FromQuery] short? propertyTypeId, CancellationToken cancellationToken)
     {
-        var refNo = await _propertyService.GetNextReferenceNoAsync(cancellationToken);
+        var refNo = await _propertyService.GetNextReferenceNoAsync(propertyTypeId, cancellationToken);
         return Ok(new { referenceNo = refNo });
     }
 

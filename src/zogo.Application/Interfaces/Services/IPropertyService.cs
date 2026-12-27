@@ -35,5 +35,5 @@ public interface IPropertyService
         Guid propertyId,
         CancellationToken cancellationToken = default);
 
-    Task<string> GetNextReferenceNoAsync(CancellationToken cancellationToken = default);
+    Task<string> GetNextReferenceNoAsync(short? propertyTypeId = null, CancellationToken cancellationToken = default);
 }

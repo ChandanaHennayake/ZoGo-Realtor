@@ -10,4 +10,6 @@ public sealed class UpdatePropertyLegalDetailsRequest
     public bool LegalVerified { get; init; }
     public Guid? VerifiedBy { get; init; }
     public DateTime? VerifiedAt { get; init; }
+
+    public string? OwnershipOtherText { get; set; }
 }

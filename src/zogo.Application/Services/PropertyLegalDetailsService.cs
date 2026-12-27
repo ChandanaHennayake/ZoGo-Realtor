@@ -67,6 +67,8 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
                 request.LegalVerified,
                 request.VerifiedBy,
                 request.VerifiedAt);
+            if ((existing.OwnershipOtherText ?? "") != (request.OwnershipOtherText?.Trim() ?? "")) changed.Add("Ownership Type");
+            existing.SetOwnershipOtherText(request.OwnershipOtherText);
 
             if (changed.Count > 0)
             {
@@ -90,6 +92,8 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             request.LegalVerified,
             request.VerifiedBy,
             request.VerifiedAt);
+
+        legalDetails.SetOwnershipOtherText(request.OwnershipOtherText);
 
         await _legalDetailsRepository.AddAsync(
             legalDetails,
@@ -174,6 +178,8 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             request.LegalVerified,
             request.VerifiedBy,
             request.VerifiedAt);
+        if ((legalDetails.OwnershipOtherText ?? "") != (request.OwnershipOtherText?.Trim() ?? "")) changed.Add("Ownership Type");
+        legalDetails.SetOwnershipOtherText(request.OwnershipOtherText);
 
         if (changed.Count > 0)
         {
@@ -226,7 +232,8 @@ public sealed class PropertyLegalDetailsService : IPropertyLegalDetailsService
             LegalIssueDescription = legalDetails.LegalIssueDescription,
             LegalVerified = legalDetails.LegalVerified,
             VerifiedBy = legalDetails.VerifiedBy,
-            VerifiedAt = legalDetails.VerifiedAt
+            VerifiedAt = legalDetails.VerifiedAt,
+            OwnershipOtherText = legalDetails.OwnershipOtherText
         };
     }
 }

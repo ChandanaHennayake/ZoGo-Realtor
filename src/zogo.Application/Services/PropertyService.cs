@@ -54,7 +54,7 @@ public sealed class PropertyService : IPropertyService
         // =========================================================
 
         // Always generate official reference number from DB sequence on save (+1 ID in DB)
-        request.ReferenceNo = await _systemConfigurationRepository.GenerateAndIncrementPropertyReferenceNoAsync(cancellationToken);
+        request.ReferenceNo = await _systemConfigurationRepository.GenerateAndIncrementPropertyReferenceNoAsync(request.PropertyTypeId, cancellationToken);
 
         if (string.IsNullOrWhiteSpace(request.Title))
         {
@@ -455,24 +455,12 @@ public sealed class PropertyService : IPropertyService
             throw new InvalidOperationException(
                 "This property cannot be submitted for review in its current status.");
 
-        // Mandatory Deed verification on property submission
-        var uploadedDocs = await _propertyDocumentRepository.GetByPropertyIdAsync(propertyId, cancellationToken);
-        if (uploadedDocs.Count == 0)
+        // Documents are no longer part of the listing form; a listing needs at least one photo.
+        var summaries = await _propertyRepository.GetFilledSummariesByPropertyIdsAsync([propertyId], cancellationToken);
+        summaries.TryGetValue(propertyId, out var filled);
+        if ((filled?.MediaCount ?? 0) == 0)
             throw new InvalidOperationException(
-                "A Title Deed document is mandatory before submitting this property for approval.");
-
-        var docTypes = await _commonRepository.GetDocumentTypesAsync(cancellationToken);
-        var deedTypeIds = docTypes
-            .Where(dt =>
-                dt.Code.Contains("DEED", StringComparison.OrdinalIgnoreCase) ||
-                dt.Name.Contains("DEED", StringComparison.OrdinalIgnoreCase) ||
-                dt.Code.Contains("TITLE", StringComparison.OrdinalIgnoreCase))
-            .Select(dt => dt.Id)
-            .ToHashSet();
-
-        if (deedTypeIds.Count > 0 && !uploadedDocs.Any(d => deedTypeIds.Contains(d.DocumentTypeId)))
-            throw new InvalidOperationException(
-                "A Title Deed document is mandatory before submitting this property for approval.");
+                "Please add at least one photo before submitting this property for approval.");
 
         // Status 4 = PENDING_APPROVAL
         property.ChangeStatus(4, userId);
@@ -633,9 +621,9 @@ public sealed class PropertyService : IPropertyService
         return true;
     }
 
-    public async Task<string> GetNextReferenceNoAsync(CancellationToken cancellationToken = default)
+    public async Task<string> GetNextReferenceNoAsync(short? propertyTypeId = null, CancellationToken cancellationToken = default)
     {
-        return await _systemConfigurationRepository.PeekNextPropertyReferenceNoAsync(cancellationToken);
+        return await _systemConfigurationRepository.PeekNextPropertyReferenceNoAsync(propertyTypeId, cancellationToken);
     }
 
     private static string ResolveStatusName(short status) => status switch

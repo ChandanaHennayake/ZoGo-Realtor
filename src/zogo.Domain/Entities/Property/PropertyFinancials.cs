@@ -24,6 +24,29 @@ public class PropertyFinancials
 
     public string? OutstandingDescription { get; private set; }
 
+    // ---- rental terms (rent / lease listings) ----
+
+    public decimal? SecurityDeposit { get; private set; }
+
+    public short? MinRentalPeriod { get; private set; }
+
+    /// <summary>1 = weeks, 2 = months, 3 = years.</summary>
+    public short? MinRentalPeriodUnit { get; private set; }
+
+    public DateOnly? AvailableFrom { get; private set; }
+
+    public void SetRentalTerms(decimal? securityDeposit, short? minRentalPeriod, short? minRentalPeriodUnit, DateOnly? availableFrom)
+    {
+        if (securityDeposit is < 0) throw new ArgumentException("Security deposit cannot be negative.", nameof(securityDeposit));
+        if (minRentalPeriod is < 1 or > 260) throw new ArgumentException("Minimum rental period is not valid.", nameof(minRentalPeriod));
+        if (minRentalPeriodUnit is not null and not (1 or 2 or 3)) throw new ArgumentException("Rental period unit must be weeks, months or years.", nameof(minRentalPeriodUnit));
+
+        SecurityDeposit = securityDeposit;
+        MinRentalPeriod = minRentalPeriod;
+        MinRentalPeriodUnit = minRentalPeriod is null ? null : (minRentalPeriodUnit ?? 2);
+        AvailableFrom = availableFrom;
+    }
+
     public static PropertyFinancials Create(
         Guid propertyId,
         decimal? maintenanceFee,

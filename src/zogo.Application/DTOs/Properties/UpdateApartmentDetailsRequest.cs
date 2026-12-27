@@ -39,4 +39,18 @@ public sealed class UpdateApartmentDetailsRequest
     public bool HasWalkInCloset { get; set; }
 
     public bool HasDriversRoom { get; set; }
+
+    public decimal? LandSize { get; set; }
+
+    public short? LandSizeUnit { get; set; }
+
+    public short? NumberOfFloors { get; set; }
+
+    public decimal? RoadWidth { get; set; }
+
+    public short? RoadWidthUnit { get; set; }
+
+    public short CarPorchSlots { get; set; }
+
+    public string? ExtraItems { get; set; }
 }

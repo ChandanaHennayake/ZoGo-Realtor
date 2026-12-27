@@ -56,6 +56,11 @@ public sealed class BuyerPropertyDetailsResponse
     public List<BuyerAmenityItem> Amenities { get; set; } = new();
     public BuyerFinancialsItem? Financials { get; set; }
     public BuyerLegalDetailsItem? LegalDetails { get; set; }
+
+    /// <summary>Building and land details (null when the seller hasn't filled the details step).</summary>
+    public BuyerHomeDetailsItem? Details { get; set; }
+
+    public List<BuyerNearbyFacilityItem> NearbyFacilities { get; set; } = new();
 }
 
 public sealed class BuyerFeatureItem
@@ -82,6 +87,10 @@ public sealed class BuyerFinancialsItem
     public bool HasOutstandingCharges { get; set; }
     public decimal? OutstandingAmount { get; set; }
     public string? OutstandingDescription { get; set; }
+    public decimal? SecurityDeposit { get; set; }
+    public short? MinRentalPeriod { get; set; }
+    public short? MinRentalPeriodUnit { get; set; }
+    public DateOnly? AvailableFrom { get; set; }
 }
 
 public sealed class BuyerLegalDetailsItem
@@ -92,4 +101,38 @@ public sealed class BuyerLegalDetailsItem
     public bool HasLegalIssues { get; set; }
     public string? LegalIssueDescription { get; set; }
     public bool LegalVerified { get; set; }
+    public string? OwnershipOtherText { get; set; }
+}
+
+public sealed class BuyerHomeDetailsItem
+{
+    public string? ApartmentTypeName { get; set; }
+    public int? FloorNumber { get; set; }
+    public decimal FloorAreaSqFt { get; set; }
+    public short Bedrooms { get; set; }
+    public short MasterBedrooms { get; set; }
+    public short Bathrooms { get; set; }
+    public short AttachedBathrooms { get; set; }
+    public short Balconies { get; set; }
+    public string? FurnishingTypeName { get; set; }
+    public string? ViewTypeName { get; set; }
+    public bool HasMaidRoom { get; set; }
+    public bool HasMaidBathroom { get; set; }
+    public bool HasLaundryArea { get; set; }
+    public bool HasStorageRoom { get; set; }
+    public bool HasWalkInCloset { get; set; }
+    public bool HasDriversRoom { get; set; }
+    public decimal? LandSize { get; set; }
+    public short? LandSizeUnit { get; set; }
+    public short? NumberOfFloors { get; set; }
+    public decimal? RoadWidth { get; set; }
+    public short? RoadWidthUnit { get; set; }
+    public short CarPorchSlots { get; set; }
+    public string? ExtraItems { get; set; }
+}
+
+public sealed class BuyerNearbyFacilityItem
+{
+    public string Name { get; set; } = null!;
+    public short DistanceKm { get; set; }
 }

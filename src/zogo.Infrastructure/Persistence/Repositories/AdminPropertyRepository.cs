@@ -243,6 +243,13 @@ public sealed class AdminPropertyRepository : IAdminPropertyRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(pl => pl.PropertyId == propertyId, cancellationToken);
 
+        var nearby = await (from n in _context.Set<zogo.Domain.Entities.Property.PropertyNearbyFacility>().AsNoTracking()
+                            join f in _context.Features.AsNoTracking() on n.FeatureId equals f.Id
+                            where n.PropertyId == propertyId
+                            orderby n.DistanceKm, f.DisplayOrder
+                            select f.Name + " (" + n.DistanceKm + " km)")
+            .ToListAsync(cancellationToken);
+
         OwnershipType? ownership = null;
         if (legal?.OwnershipType != null)
         {
@@ -338,7 +345,27 @@ public sealed class AdminPropertyRepository : IAdminPropertyRepository
             HasMortgage = legal?.HasMortgage ?? false,
             MortgageProvider = legal?.MortgageProvider,
             HasLegalIssues = legal?.HasLegalIssues ?? false,
-            LegalIssueDescription = legal?.LegalIssueDescription
+            LegalIssueDescription = legal?.LegalIssueDescription,
+            OwnershipOtherText = legal?.OwnershipOtherText,
+
+            // Listing form v2
+            LandSize = apt?.LandSize,
+            LandSizeUnit = apt?.LandSizeUnit,
+            LandAreaPerches = apt?.LandSizeUnit == 1 ? apt.LandSize : null,
+            NumberOfFloors = apt?.NumberOfFloors,
+            RoadWidth = apt?.RoadWidth,
+            RoadWidthUnit = apt?.RoadWidthUnit,
+            CarPorchSlots = apt?.CarPorchSlots ?? 0,
+            ExtraItems = apt?.ExtraItems,
+            HasLaundryArea = apt?.HasLaundryArea ?? false,
+            HasStorageRoom = apt?.HasStorageRoom ?? false,
+            HasWalkInCloset = apt?.HasWalkInCloset ?? false,
+            HasDriversRoom = apt?.HasDriversRoom ?? false,
+            SecurityDeposit = financials?.SecurityDeposit,
+            MinRentalPeriod = financials?.MinRentalPeriod,
+            MinRentalPeriodUnit = financials?.MinRentalPeriodUnit,
+            AvailableFrom = financials?.AvailableFrom,
+            NearbyFacilities = nearby
         };
     }
 

@@ -18,6 +18,16 @@ public class PropertyLegalDetails
 	public Guid? VerifiedBy { get; private set; }
 	public DateTime? VerifiedAt { get; private set; }
 
+	/// <summary>What the ownership is when the seller picks "Other".</summary>
+	public string? OwnershipOtherText { get; private set; }
+
+	public void SetOwnershipOtherText(string? text)
+	{
+		var t = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+		if (t is { Length: > 200 }) throw new ArgumentException("Please keep the ownership note under 200 characters.", nameof(text));
+		OwnershipOtherText = t;
+	}
+
 	public static PropertyLegalDetails Create(
 		Guid propertyId,
 		short? ownershipType,

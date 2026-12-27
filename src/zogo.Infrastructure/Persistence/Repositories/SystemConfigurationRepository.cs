@@ -13,68 +13,57 @@ public class SystemConfigurationRepository : ISystemConfigurationRepository
         _context = context;
     }
 
-    public async Task<string> PeekNextPropertyReferenceNoAsync(CancellationToken cancellationToken = default)
+    private const string RefCounterKey = "PROPERTY_REF_COUNTER";
+
+    /// <summary>Property type id to the letter that starts its reference code.</summary>
+    private static string RefPrefix(short? propertyTypeId) => propertyTypeId switch
     {
-        var todayStr = DateTime.UtcNow.ToString("yyyyMMdd");
+        1 => "H", // House
+        2 => "L", // Land
+        3 => "A", // Apartment
+        4 => "C", // Commercial
+        5 => "V", // Villa
+        6 => "B", // Bungalow
+        _ => "P"
+    };
 
-        var config = await _context.SystemConfigurations
+    public async Task<string> PeekNextPropertyReferenceNoAsync(short? propertyTypeId, CancellationToken cancellationToken = default)
+    {
+        var value = await _context.SystemConfigurations
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.ConfigKey == "PROPERTY_REFERENCE_SEQUENCE", cancellationToken);
-
-        int nextSeq = 1;
-        if (config != null)
-        {
-            var parts = config.ConfigValue.Split(':');
-            if (parts.Length == 2 && parts[0] == todayStr && int.TryParse(parts[1], out var seq))
-            {
-                nextSeq = seq + 1;
-            }
-        }
-
-        return $"ZOGO-{todayStr}-{nextSeq:D5}";
+            .Where(c => c.ConfigKey == RefCounterKey)
+            .Select(c => c.ConfigValue)
+            .FirstOrDefaultAsync(cancellationToken);
+        var last = int.TryParse(value, out var n) ? n : 1000;
+        return $"{RefPrefix(propertyTypeId)}-{last + 1}";
     }
 
-    public async Task<string> GenerateAndIncrementPropertyReferenceNoAsync(CancellationToken cancellationToken = default)
+    public async Task<string> GenerateAndIncrementPropertyReferenceNoAsync(short? propertyTypeId, CancellationToken cancellationToken = default)
     {
-        var todayStr = DateTime.UtcNow.ToString("yyyyMMdd");
-
-        var config = await _context.SystemConfigurations
-            .FirstOrDefaultAsync(c => c.ConfigKey == "PROPERTY_REFERENCE_SEQUENCE", cancellationToken);
-
-        int nextSeq = 1;
-        if (config == null)
+        // One atomic statement, so two sellers saving at the same moment never get the same number.
+        const string bump = """
+            UPDATE "SystemConfigurations"
+               SET "ConfigValue" = (("ConfigValue")::int + 1)::text, "UpdatedAt" = now()
+             WHERE "ConfigKey" = 'PROPERTY_REF_COUNTER'
+            RETURNING ("ConfigValue")::int AS "Value"
+            """;
+        var next = await _context.Database.SqlQueryRaw<int>(bump).ToListAsync(cancellationToken);
+        if (next.Count == 0)
         {
-            config = new SystemConfiguration
-            {
-                ConfigKey = "PROPERTY_REFERENCE_SEQUENCE",
-                ConfigValue = $"{todayStr}:1",
-                Description = "Daily auto-incrementing reference number sequence for ZOGO listings",
-                UpdatedAt = DateTime.UtcNow
-            };
-            await _context.SystemConfigurations.AddAsync(config, cancellationToken);
+            await _context.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO "SystemConfigurations" ("ConfigKey", "ConfigValue", "Description", "UpdatedAt")
+                SELECT 'PROPERTY_REF_COUNTER', '1000', 'Last used listing number.', now()
+                 WHERE NOT EXISTS (SELECT 1 FROM "SystemConfigurations" WHERE "ConfigKey" = 'PROPERTY_REF_COUNTER')
+                """, cancellationToken);
+            next = await _context.Database.SqlQueryRaw<int>(bump).ToListAsync(cancellationToken);
         }
-        else
-        {
-            var parts = config.ConfigValue.Split(':');
-            if (parts.Length == 2 && parts[0] == todayStr && int.TryParse(parts[1], out var seq))
-            {
-                nextSeq = seq + 1;
-            }
-            else
-            {
-                nextSeq = 1;
-            }
-            config.ConfigValue = $"{todayStr}:{nextSeq}";
-            config.UpdatedAt = DateTime.UtcNow;
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-        return $"ZOGO-{todayStr}-{nextSeq:D5}";
+        return $"{RefPrefix(propertyTypeId)}-{next.First()}";
     }
 
     public Task<string> GetNextPropertyReferenceNoAsync(CancellationToken cancellationToken = default)
     {
-        return GenerateAndIncrementPropertyReferenceNoAsync(cancellationToken);
+        return GenerateAndIncrementPropertyReferenceNoAsync(null, cancellationToken);
     }
 
     public async Task<IReadOnlyList<SystemConfiguration>> GetAllAsync(CancellationToken cancellationToken = default)

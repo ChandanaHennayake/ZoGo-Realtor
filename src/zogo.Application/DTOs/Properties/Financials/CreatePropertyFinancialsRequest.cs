@@ -10,4 +10,12 @@ public sealed class CreatePropertyFinancialsRequest
     public bool HasOutstandingCharges { get; init; }
     public decimal? OutstandingAmount { get; init; }
     public string? OutstandingDescription { get; init; }
+
+    public decimal? SecurityDeposit { get; set; }
+
+    public short? MinRentalPeriod { get; set; }
+
+    public short? MinRentalPeriodUnit { get; set; }
+
+    public DateOnly? AvailableFrom { get; set; }
 }

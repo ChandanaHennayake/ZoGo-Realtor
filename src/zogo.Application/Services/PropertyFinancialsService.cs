@@ -58,7 +58,9 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
                 request.OutstandingAmount,
                 request.OutstandingDescription);
 
+            changed.AddRange(GetChangedRentalFields(existing, request.SecurityDeposit, request.MinRentalPeriod, request.MinRentalPeriodUnit, request.AvailableFrom));
             existing.Update(request.MaintenanceFee, request.MaintenanceFeePeriod, request.SinkingFundAmount, request.SinkingFundPeriod, request.BillsUpToDate, request.HasOutstandingCharges, request.OutstandingAmount, request.OutstandingDescription);
+            existing.SetRentalTerms(request.SecurityDeposit, request.MinRentalPeriod, request.MinRentalPeriodUnit, request.AvailableFrom);
             if (changed.Count > 0)
             {
                 await _reapprovalService.HandlePublishedPropertyEditAsync(
@@ -81,6 +83,8 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             request.HasOutstandingCharges,
             request.OutstandingAmount,
             request.OutstandingDescription);
+
+        financials.SetRentalTerms(request.SecurityDeposit, request.MinRentalPeriod, request.MinRentalPeriodUnit, request.AvailableFrom);
 
         await _propertyFinancialsRepository.AddAsync(
             financials,
@@ -158,6 +162,9 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             request.OutstandingAmount,
             request.OutstandingDescription);
 
+        changed.AddRange(GetChangedRentalFields(financials, request.SecurityDeposit, request.MinRentalPeriod, request.MinRentalPeriodUnit, request.AvailableFrom));
+        financials.SetRentalTerms(request.SecurityDeposit, request.MinRentalPeriod, request.MinRentalPeriodUnit, request.AvailableFrom);
+
         financials.Update(
             request.MaintenanceFee,
             request.MaintenanceFeePeriod,
@@ -222,7 +229,22 @@ public sealed class PropertyFinancialsService : IPropertyFinancialsService
             BillsUpToDate = financials.BillsUpToDate,
             HasOutstandingCharges = financials.HasOutstandingCharges,
             OutstandingAmount = financials.OutstandingAmount,
-            OutstandingDescription = financials.OutstandingDescription
+            OutstandingDescription = financials.OutstandingDescription,
+            SecurityDeposit = financials.SecurityDeposit,
+            MinRentalPeriod = financials.MinRentalPeriod,
+            MinRentalPeriodUnit = financials.MinRentalPeriodUnit,
+            AvailableFrom = financials.AvailableFrom
         };
+    }
+
+    private static IEnumerable<string> GetChangedRentalFields(
+        PropertyFinancials existing, decimal? deposit, short? period, short? periodUnit, DateOnly? availableFrom)
+    {
+        if (existing.SecurityDeposit != deposit)
+            yield return "Security Deposit";
+        if (existing.MinRentalPeriod != period || (period is not null && existing.MinRentalPeriodUnit != (periodUnit ?? 2)))
+            yield return "Minimum Rental Period";
+        if (existing.AvailableFrom != availableFrom)
+            yield return "Available From";
     }
 }
