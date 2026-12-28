@@ -170,3 +170,32 @@ public class AgentTerritoryPropertiesQuery
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = 20;
 }
+
+/// <summary>One buyer's deal on one property, with its latest visit and offer. Used by agent and buyer activity tabs.</summary>
+public class AgentDealResponse
+{
+    public Guid PropertyId { get; set; }
+    public string Title { get; set; } = null!;
+    public string ReferenceNo { get; set; } = null!;
+    public decimal Price { get; set; }
+    public string? AddressLine1 { get; set; }
+    public AgentDistrictDto District { get; set; } = null!;
+    public AgentUserDto Seller { get; set; } = null!;
+    public AgentUserDto Buyer { get; set; } = null!;
+    public short InteractionStatus { get; set; }
+    public short PropertyStatus { get; set; }
+    public Guid? CoverMediaId { get; set; }
+    public Guid? OfferId { get; set; }
+    public decimal? OfferAmount { get; set; }
+    public short? OfferStatus { get; set; }
+    public Guid? VisitId { get; set; }
+    public short? VisitStatus { get; set; }
+    public DateTime? VisitScheduledAt { get; set; }
+    public string? VisitTimeSlot { get; set; }
+}
+
+public class MarkDocumentsStepRequest
+{
+    public Guid BuyerId { get; set; }
+    public string? Notes { get; set; }
+}

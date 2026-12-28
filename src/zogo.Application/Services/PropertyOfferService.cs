@@ -150,16 +150,19 @@ public sealed class PropertyOfferService : IPropertyOfferService
         var visitAgent = await _loyaltyRepository.GetVisitAgentAsync(offer.PropertyId, offer.BuyerId, cancellationToken);
         await _loyalty.AwardAsync(visitAgent, zogo.Domain.Entities.Agent.AgentPointEntry.OfferAccepted, offer.Id.ToString(), cancellationToken: cancellationToken);
 
-        // Complete the winning buyer interaction and mark property Sold
+        // Offer accepted: the agent completes the sale with "Mark sold".
         var interaction = await _interactionRepository.GetAsync(offer.BuyerId, offer.PropertyId, cancellationToken);
-        if (interaction != null)
-        {
-            interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.Sold);
-        }
+        interaction?.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferAccepted);
 
-        if (property != null && property.Status != 5)
+        if (visitAgent is Guid agentUserId)
         {
-            property.MarkSold(userId);
+            await _notificationRepository.AddAsync(UserNotification.Create(
+                agentUserId,
+                "OFFER_ACCEPTED",
+                "Offer accepted – ready to mark sold",
+                $"The seller accepted LKR {offer.OfferAmount:N0} for \"{(property?.Title ?? "the property")}\". Open Activity to mark it sold.",
+                offer.PropertyId.ToString(),
+                "Property"), cancellationToken);
         }
 
         // Automatically reject other active competing offers for this property
@@ -192,7 +195,7 @@ public sealed class PropertyOfferService : IPropertyOfferService
             offer.BuyerId,
             "OFFER_ACCEPTED",
             "Offer Accepted! 🎉",
-            $"Congratulations! Your final offer of LKR {offer.OfferAmount:N0} for \"{(property?.Title ?? "Property Listing")}\" was accepted by the seller and the sale is complete.",
+            $"Congratulations! Your final offer of LKR {offer.OfferAmount:N0} for \"{(property?.Title ?? "Property Listing")}\" was accepted by the seller. Your agent will now complete the sale.",
             offer.Id.ToString(),
             "Offer");
         await _notificationRepository.AddAsync(acceptNotif, cancellationToken);

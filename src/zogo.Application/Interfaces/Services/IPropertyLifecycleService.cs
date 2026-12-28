@@ -10,6 +10,6 @@ public sealed record PropertyLifecycleResult(Guid PropertyId, short Status, stri
 /// </summary>
 public interface IPropertyLifecycleService
 {
-    Task<PropertyLifecycleResult> MarkSoldByAgentAsync(Guid agentUserId, Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default);
+    Task<PropertyLifecycleResult> MarkSoldByAgentAsync(Guid agentUserId, Guid propertyId, Guid? buyerId, decimal? salePrice = null, CancellationToken cancellationToken = default);
     Task<PropertyLifecycleResult> RemoveBySellerAsync(Guid sellerUserId, Guid propertyId, CancellationToken cancellationToken = default);
 }

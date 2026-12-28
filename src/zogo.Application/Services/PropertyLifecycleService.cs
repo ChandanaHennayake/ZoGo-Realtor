@@ -1,3 +1,4 @@
+using zogo.Domain.Entities.Buyer;
 using zogo.Application.Exceptions;
 using zogo.Application.Interfaces.Repositories;
 using zogo.Application.Interfaces.Services;
@@ -18,6 +19,7 @@ public sealed class PropertyLifecycleService : IPropertyLifecycleService
     private readonly IBuyerPropertyInteractionRepository _interactions;
     private readonly IPropertyAuditLogRepository _audit;
     private readonly IUserNotificationRepository _notifications;
+    private readonly IPropertyOfferRepository _offers;
     private readonly IUnitOfWork _unitOfWork;
 
     public PropertyLifecycleService(
@@ -26,8 +28,10 @@ public sealed class PropertyLifecycleService : IPropertyLifecycleService
         IBuyerPropertyInteractionRepository interactions,
         IPropertyAuditLogRepository audit,
         IUserNotificationRepository notifications,
+        IPropertyOfferRepository offers,
         IUnitOfWork unitOfWork)
     {
+        _offers = offers;
         _properties = properties;
         _agents = agents;
         _interactions = interactions;
@@ -37,7 +41,7 @@ public sealed class PropertyLifecycleService : IPropertyLifecycleService
     }
 
     public async Task<PropertyLifecycleResult> MarkSoldByAgentAsync(
-        Guid agentUserId, Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default)
+        Guid agentUserId, Guid propertyId, Guid? buyerId, decimal? salePrice = null, CancellationToken cancellationToken = default)
     {
         var property = await LoadLiveAsync(propertyId, cancellationToken); // 404 if missing or removed
 
@@ -54,17 +58,50 @@ public sealed class PropertyLifecycleService : IPropertyLifecycleService
         if (property.Status != StatusPublished)
             throw new InvalidOperationException("Only a published property can be marked as sold.");
 
-        property.MarkSold(agentUserId);
+        // The sale always belongs to a buyer and an offer the seller accepted.
+        if (buyerId is not Guid buyer || buyer == Guid.Empty)
+            throw new InvalidOperationException("Choose the buyer who bought this property.");
 
-        if (buyerId is Guid buyer && buyer != Guid.Empty)
+        var interaction = await _interactions.GetAsync(buyer, property.Id, cancellationToken)
+            ?? throw new InvalidOperationException("This buyer hasn't shown interest in the property yet.");
+
+        var offer = await _offers.GetLatestForBuyerAsync(property.Id, buyer, cancellationToken);
+        if (offer is { Status: 1 or 2 })
+            throw new InvalidOperationException("The seller hasn't accepted this buyer's offer yet. You can mark it sold once they accept it.");
+
+        if (offer is not { Status: 3 })
         {
-            var interaction = await _interactions.GetAsync(buyer, property.Id, cancellationToken);
-            interaction?.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.Sold);
+            if (salePrice is not > 0)
+                throw new InvalidOperationException("No offer was made for this buyer. Enter the sale price to record the offer.");
+            offer = PropertyOffer.Create(property.Id, buyer, salePrice.Value, "Sale price recorded by the agent.", null);
+            offer.Accept("Recorded by the agent when marking the property sold.");
+            await _offers.AddAsync(offer, cancellationToken);
         }
+
+        property.MarkSold(agentUserId);
+        interaction.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.Sold);
+
+        // Other buyers' open offers are closed.
+        foreach (var other in await _offers.GetActiveOffersByPropertyIdAsync(property.Id, cancellationToken) ?? [])
+        {
+            if (other.Id == offer.Id) continue;
+            other.Reject("The property was sold to another buyer.");
+            await _offers.UpdateAsync(other, cancellationToken);
+            var otherInteraction = await _interactions.GetAsync(other.BuyerId, property.Id, cancellationToken);
+            otherInteraction?.UpdateCurrentStatus((short)BuyerPropertyInteractionStatus.OfferRejected);
+        }
+
+        await _notifications.AddAsync(UserNotification.Create(
+            buyer,
+            "PROPERTY_SOLD",
+            "Congratulations on your new property 🎉",
+            $"'{property.Title}' is now yours at LKR {offer.OfferAmount:N0}. Your agent will guide you through the final paperwork.",
+            property.Id.ToString(),
+            "Property"), cancellationToken);
 
         await _audit.AddAsync(PropertyAuditLog.Create(
             property.Id, PropertyAuditLog.MarkedSold, agentUserId, "AGT",
-            buyerId is Guid b && b != Guid.Empty ? $"Sold to buyer {b}" : null), cancellationToken);
+            $"Sold to buyer {buyer} for {offer.OfferAmount:N0}"), cancellationToken);
 
         await _notifications.AddAsync(UserNotification.Create(
             property.OwnerUserId,

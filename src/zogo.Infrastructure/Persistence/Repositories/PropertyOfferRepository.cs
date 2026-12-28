@@ -76,6 +76,14 @@ public sealed class PropertyOfferRepository : IPropertyOfferRepository
         return await QueryOffers(o => o.PropertyId == propertyId && o.DeletedAt == null && o.Property!.DeletedAt == null, cancellationToken);
     }
 
+    public async Task<PropertyOffer?> GetLatestForBuyerAsync(Guid propertyId, Guid buyerId, CancellationToken cancellationToken = default)
+    {
+        return await _context.PropertyOffers
+            .Where(o => o.PropertyId == propertyId && o.BuyerId == buyerId && o.DeletedAt == null)
+            .OrderByDescending(o => o.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PropertyOffer>> GetActiveOffersByPropertyIdAsync(
         Guid propertyId,
         CancellationToken cancellationToken = default)

@@ -25,6 +25,7 @@ public interface IAgentRepository
     Task<IReadOnlyList<AgentPendingDocumentResponse>> GetPendingDocumentsAsync(IReadOnlyList<short> districtIds, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<AgentTerritoryPropertyResponse> Items, int TotalCount)> GetTerritoryPropertiesAsync(IReadOnlyList<short> districtIds, AgentTerritoryPropertiesQuery query, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<AgentDealResponse>> GetDealsAsync(IReadOnlyList<short>? districtIds, Guid? buyerId, CancellationToken cancellationToken = default);
     Task<Property?> GetPropertyByIdAsync(Guid propertyId, CancellationToken cancellationToken = default);
     Task<BuyerPropertyInteraction?> GetInteractionAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default);
     Task<PropertyVisit?> GetLatestVisitAsync(Guid propertyId, Guid? buyerId, CancellationToken cancellationToken = default);

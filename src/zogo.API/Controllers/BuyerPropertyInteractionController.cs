@@ -15,10 +15,27 @@ public sealed class BuyerPropertyInteractionController : ControllerBase
     private readonly IBuyerPropertyInteractionService _interactionService;
     private readonly IPropertyLifecycleService _lifecycle;
 
-    public BuyerPropertyInteractionController(IBuyerPropertyInteractionService interactionService, IPropertyLifecycleService lifecycle)
+    private readonly IAgentService _agentService;
+
+    public BuyerPropertyInteractionController(
+        IBuyerPropertyInteractionService interactionService,
+        IPropertyLifecycleService lifecycle,
+        IAgentService agentService)
     {
         _interactionService = interactionService;
         _lifecycle = lifecycle;
+        _agentService = agentService;
+    }
+
+    /// <summary>The signed-in explorer's own deals: visits, documents, offers and purchases.</summary>
+    [HttpGet("my-deals")]
+    public async Task<IActionResult> GetMyDeals(CancellationToken cancellationToken)
+    {
+        var buyerId = GetUserId();
+        if (buyerId is null)
+            return Unauthorized();
+        var result = await _agentService.GetBuyerDealsAsync(buyerId.Value, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<zogo.Application.DTOs.Agent.AgentDealResponse>>.Ok(result));
     }
 
     [HttpPost("{propertyId:guid}")]
@@ -160,6 +177,7 @@ public sealed class BuyerPropertyInteractionController : ControllerBase
                 userId.Value,
                 propertyId,
                 request?.BuyerId,
+                request?.SalePrice,
                 cancellationToken);
 
             return Ok(ApiResponse<PropertyLifecycleResult>.Ok(result, "Property marked as sold successfully."));

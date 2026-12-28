@@ -247,6 +247,90 @@ public sealed class AgentRepository : IAgentRepository
         return await query.ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<AgentDealResponse>> GetDealsAsync(
+        IReadOnlyList<short>? districtIds,
+        Guid? buyerId,
+        CancellationToken cancellationToken = default)
+    {
+        if (districtIds is { Count: 0 } && buyerId is null)
+            return [];
+
+        var hidden = new short[]
+        {
+            (short)BuyerPropertyInteractionStatus.NotInterested,
+            (short)BuyerPropertyInteractionStatus.Cancelled,
+            (short)BuyerPropertyInteractionStatus.Rejected
+        };
+
+        var interactions = _context.BuyerPropertyInteractions.Where(bi => !hidden.Contains(bi.CurrentStatus));
+        if (buyerId is Guid onlyBuyer)
+            interactions = interactions.Where(bi => bi.BuyerId == onlyBuyer);
+        var properties = _context.Properties.Where(p => p.DeletedAt == null && (p.Status == 2 || p.Status == 5));
+        if (districtIds is not null)
+        {
+            var ids = districtIds.ToList();
+            properties = properties.Where(p => ids.Contains(p.DistrictId));
+        }
+
+        var query =
+            from bi in interactions
+            join p in properties on bi.PropertyId equals p.Id
+            join buyer in _context.Users on bi.BuyerId equals buyer.Id
+            join seller in _context.Users on p.OwnerUserId equals seller.Id
+            join district in _context.Districts on p.DistrictId equals district.Id
+            orderby p.CreatedAt descending
+            select new AgentDealResponse
+            {
+                PropertyId = p.Id,
+                Title = p.Title,
+                ReferenceNo = p.ReferenceNo,
+                Price = p.AskingPrice,
+                AddressLine1 = p.AddressLine1,
+                District = new AgentDistrictDto { Id = district.Id, Name = district.Name },
+                Seller = new AgentUserDto
+                {
+                    UserId = seller.Id,
+                    Name = (seller.FirstName + " " + seller.LastName).Trim(),
+                    PhoneNumber = seller.PhoneNumber
+                },
+                Buyer = new AgentUserDto
+                {
+                    UserId = buyer.Id,
+                    Name = (buyer.FirstName + " " + buyer.LastName).Trim(),
+                    PhoneNumber = buyer.PhoneNumber
+                },
+                InteractionStatus = bi.CurrentStatus,
+                PropertyStatus = p.Status,
+                CoverMediaId = _context.PropertyMedia
+                    .Where(m => m.PropertyId == p.Id && m.MediaType == 1)
+                    .OrderByDescending(m => m.IsCover).ThenBy(m => m.DisplayOrder)
+                    .Select(m => (Guid?)m.Id).FirstOrDefault(),
+                OfferId = _context.PropertyOffers
+                    .Where(o => o.PropertyId == p.Id && o.BuyerId == bi.BuyerId && o.DeletedAt == null)
+                    .OrderByDescending(o => o.CreatedAt).Select(o => (Guid?)o.Id).FirstOrDefault(),
+                OfferAmount = _context.PropertyOffers
+                    .Where(o => o.PropertyId == p.Id && o.BuyerId == bi.BuyerId && o.DeletedAt == null)
+                    .OrderByDescending(o => o.CreatedAt).Select(o => (decimal?)o.OfferAmount).FirstOrDefault(),
+                OfferStatus = _context.PropertyOffers
+                    .Where(o => o.PropertyId == p.Id && o.BuyerId == bi.BuyerId && o.DeletedAt == null)
+                    .OrderByDescending(o => o.CreatedAt).Select(o => (short?)o.Status).FirstOrDefault(),
+                VisitId = _context.PropertyVisits
+                    .Where(v => v.PropertyId == p.Id && v.BuyerId == bi.BuyerId)
+                    .OrderByDescending(v => v.CreatedAt).Select(v => (Guid?)v.Id).FirstOrDefault(),
+                VisitStatus = _context.PropertyVisits
+                    .Where(v => v.PropertyId == p.Id && v.BuyerId == bi.BuyerId)
+                    .OrderByDescending(v => v.CreatedAt).Select(v => (short?)v.Status).FirstOrDefault(),
+                VisitScheduledAt = _context.PropertyVisits
+                    .Where(v => v.PropertyId == p.Id && v.BuyerId == bi.BuyerId)
+                    .OrderByDescending(v => v.CreatedAt).Select(v => (DateTime?)v.ScheduledAt).FirstOrDefault(),
+                VisitTimeSlot = _context.PropertyVisits
+                    .Where(v => v.PropertyId == p.Id && v.BuyerId == bi.BuyerId)
+                    .OrderByDescending(v => v.CreatedAt).Select(v => v.TimeSlot).FirstOrDefault()
+            };
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AgentPendingDocumentResponse>> GetPendingDocumentsAsync(
         IReadOnlyList<short> districtIds,
         CancellationToken cancellationToken = default)

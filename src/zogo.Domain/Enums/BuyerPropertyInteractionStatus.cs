@@ -13,5 +13,7 @@ public enum BuyerPropertyInteractionStatus : short
     NotInterested = 9,
     Sold = 10,
     Cancelled = 11,
-    Rejected = 12
+    Rejected = 12,
+    DocumentsVerified = 13,
+    DocumentsCompleted = 14
 }

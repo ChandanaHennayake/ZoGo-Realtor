@@ -164,6 +164,42 @@ public sealed class AgentController : ControllerBase
             userId => _agentService.MarkDocumentsRequestedAsync(userId, propertyId, request, cancellationToken),
             "Property moved to Document Requested stage.");
 
+    /// <summary>Every buyer deal in the agent's districts (visits, documents, offers, sold).</summary>
+    [HttpGet("deals")]
+    public async Task<IActionResult> GetDeals(CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+            return Unauthorized();
+        try
+        {
+            var result = await _agentService.GetDealsAsync(userId.Value, cancellationToken);
+            return Ok(ApiResponse<IReadOnlyList<AgentDealResponse>>.Ok(result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPut("properties/{propertyId:guid}/documents-verified")]
+    public Task<IActionResult> MarkDocumentsVerified(
+        Guid propertyId,
+        [FromBody] MarkDocumentsStepRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteAgentMutationAsync(
+            userId => _agentService.MarkDocumentsVerifiedAsync(userId, propertyId, request, cancellationToken),
+            "Documents marked as verified.");
+
+    [HttpPut("properties/{propertyId:guid}/documents-completed")]
+    public Task<IActionResult> MarkDocumentsCompleted(
+        Guid propertyId,
+        [FromBody] MarkDocumentsStepRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteAgentMutationAsync(
+            userId => _agentService.MarkDocumentsCompletedAsync(userId, propertyId, request, cancellationToken),
+            "Documents marked as complete.");
+
     [HttpPut("properties/{propertyId:guid}/final-offer")]
     public Task<IActionResult> MarkFinalOffer(
         Guid propertyId,

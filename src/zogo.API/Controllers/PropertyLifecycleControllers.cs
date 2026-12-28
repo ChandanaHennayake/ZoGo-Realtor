@@ -11,6 +11,9 @@ public sealed class MarkPropertySoldRequest
 {
     /// <summary>Optional: the buyer who bought it (closes their inquiry as Sold).</summary>
     public Guid? BuyerId { get; set; }
+
+    /// <summary>Needed only when no offer was made for this buyer: it is recorded as the accepted offer.</summary>
+    public decimal? SalePrice { get; set; }
 }
 
 /// <summary>Shared 403/404/409 mapping for property lifecycle actions.</summary>
@@ -59,7 +62,7 @@ public sealed class AgentPropertyStatusController : PropertyLifecycleControllerB
         var userId = CurrentUserId();
         if (userId is null)
             return Task.FromResult<IActionResult>(Unauthorized());
-        return Run(() => _lifecycle.MarkSoldByAgentAsync(userId.Value, propertyId, request?.BuyerId, cancellationToken),
+        return Run(() => _lifecycle.MarkSoldByAgentAsync(userId.Value, propertyId, request?.BuyerId, request?.SalePrice, cancellationToken),
             "Property marked as sold. It's now hidden from public listings.");
     }
 }

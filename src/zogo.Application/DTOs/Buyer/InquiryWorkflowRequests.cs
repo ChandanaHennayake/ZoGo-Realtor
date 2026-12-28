@@ -9,6 +9,8 @@ public sealed class RejectInquiryRequest
 public sealed class MarkSoldRequest
 {
     public Guid? BuyerId { get; set; }
+    /// <summary>Needed only when no offer was made for this buyer: it is recorded as the accepted offer.</summary>
+    public decimal? SalePrice { get; set; }
 }
 
 public sealed class CancelInquiryRequest
